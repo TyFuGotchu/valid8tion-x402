@@ -26,6 +26,20 @@ if (!verdict.bound) throw new Error(verdict.result);
 console.log(verdict.issuer, verdict.keyThumbprint);
 ```
 
+### Optional: check `payToProof` in DNS yourself
+
+`payToProof` in a receipt is the issuer's word. `verifyReceiptFirstV2WithDns` takes the same input, runs the offline checks first, and then looks up the seller's payout proof in public DNS ([x402 `#4524`](https://github.com/x402-foundation/x402/pull/4524)). It needs `npm install x402-trust-guard`.
+
+```ts
+import { verifyReceiptFirstV2WithDns } from "valid8tion-x402";
+
+const verdict = await verifyReceiptFirstV2WithDns(input, { timeoutMs: 3000 });
+if (!verdict.bound) throw new Error(verdict.result); // PAYTO_FAILED when DNS contradicts the receipt
+if (!verdict.payToProofDns?.confirmed) {
+  // DNS couldn't be read, or knows more than the receipt: see payToProofDns.live
+}
+```
+
 ## 0.5.2: Bidirectional payment binding, receiptHash, and authorizePaymentIntent
 
 ### authorizePaymentIntent
