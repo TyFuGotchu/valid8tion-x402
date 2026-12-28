@@ -402,7 +402,7 @@ function intValue(value: unknown): bigint | null {
   return null;
 }
 
-/** Strict uint integer parse for authorization.validBefore. Missing, empty, or malformed values return null. */
+/** Strict uint integer parse for authorization.validBefore. Malformed values return null. */
 function validBeforeValue(value: unknown): bigint | null {
   if (typeof value === "bigint") return value >= 0n ? value : null;
   if (typeof value === "number") {
@@ -556,7 +556,11 @@ export function verifyReceiptFirstV2(
     return makeResult("POLICY_MISMATCH", issuer, key.thumbprint);
   }
 
-  const validBefore = validBeforeValue(authorization.validBefore);
+  const rawValidBefore = authorization.validBefore;
+  if (rawValidBefore === undefined || rawValidBefore === null || rawValidBefore === "") {
+    return makeResult("AUTHORIZATION_OUTLIVES_RECEIPT", issuer, key.thumbprint);
+  }
+  const validBefore = validBeforeValue(rawValidBefore);
   if (validBefore === null) {
     return makeResult("EXPIRED", issuer, key.thumbprint);
   }

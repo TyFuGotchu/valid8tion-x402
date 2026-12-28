@@ -1,6 +1,6 @@
 {
   "name": "valid8tion-x402",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "description": "Drop-in x402 pre-payment circuit breaker and co-signed Valid8tion delivery receipts for Base.",
   "homepage": "https://quicksilveralgo.com/valid8",
   "repository": {
@@ -21,33 +21,63 @@
   ],
   "license": "MIT",
   "type": "module",
-  "main": "./dist/index.js",
+  "main": "./dist/cjs/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      },
       "default": "./dist/index.js"
     },
     "./facilitator": {
-      "types": "./dist/facilitator.d.ts",
-      "import": "./dist/facilitator.js",
+      "import": {
+        "types": "./dist/facilitator.d.ts",
+        "default": "./dist/facilitator.js"
+      },
+      "require": {
+        "types": "./dist/cjs/facilitator.d.ts",
+        "default": "./dist/cjs/facilitator.js"
+      },
       "default": "./dist/facilitator.js"
     },
     "./spend-guard": {
-      "types": "./dist/spend-guard.d.ts",
-      "import": "./dist/spend-guard.js",
+      "import": {
+        "types": "./dist/spend-guard.d.ts",
+        "default": "./dist/spend-guard.js"
+      },
+      "require": {
+        "types": "./dist/cjs/spend-guard.d.ts",
+        "default": "./dist/cjs/spend-guard.js"
+      },
       "default": "./dist/spend-guard.js"
     },
     "./telemetry": {
-      "types": "./dist/telemetry.d.ts",
-      "import": "./dist/telemetry.js",
+      "import": {
+        "types": "./dist/telemetry.d.ts",
+        "default": "./dist/telemetry.js"
+      },
+      "require": {
+        "types": "./dist/cjs/telemetry.d.ts",
+        "default": "./dist/cjs/telemetry.js"
+      },
       "default": "./dist/telemetry.js"
     },
     "./receipt-first-v2": {
-      "types": "./dist/receipt-first-v2.d.ts",
-      "import": "./dist/receipt-first-v2.js",
+      "import": {
+        "types": "./dist/receipt-first-v2.d.ts",
+        "default": "./dist/receipt-first-v2.js"
+      },
+      "require": {
+        "types": "./dist/cjs/receipt-first-v2.d.ts",
+        "default": "./dist/cjs/receipt-first-v2.js"
+      },
       "default": "./dist/receipt-first-v2.js"
     }
   },
@@ -58,7 +88,7 @@
   ],
   "sideEffects": false,
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.cjs.json && node scripts/postbuild-cjs.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "test:conformance": "vitest run src/receipt-first-v2.test.ts",

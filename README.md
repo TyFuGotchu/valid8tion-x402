@@ -4,9 +4,9 @@
 
 Drop-in x402 pre-payment circuit breaker, Spend Guard, async Rail Risk telemetry, and co-signed Valid8tion delivery receipts for Base.
 
-## 0.5.3: x402 receipt-first v2 conformance verifier
+## 0.5.4: x402 receipt-first v2 conformance verifier
 
-`verifyReceiptFirstV2(input)` implements the frozen x402 `#4932` Mode 1 receipt-first rules: strict RFC 8785 JCS, mandatory explicit `alg`, Ed25519 over the raw 32-byte receipt digest with issuer JWKS lookup, content-addressed `intentBinding.policyVersion` (`sha256:<hex>`), `payToProof` outcomes, Public Suffix List owner isolation with the default `*` rule, and the buyer `acceptedKeys` allowlist evaluated last. Missing, empty, or non-integer `authorization.validBefore` values fail closed with `EXPIRED`. The package vendors the pinned 57+12 fixtures for frozen suite commit `25cab9c2193116432fd0ffc660080e444618c36e` (fixture source `962f840c526e7c38ac6222e44878f2f932dfe2f1` / `f020dda1516bda10c6a78fcf8a70fd4fadc52429`) and passes 69/69 cases.
+`verifyReceiptFirstV2(input)` implements the frozen x402 `#4932` Mode 1 receipt-first rules: strict RFC 8785 JCS, mandatory explicit `alg`, Ed25519 over the raw 32-byte receipt digest with issuer JWKS lookup, content-addressed `intentBinding.policyVersion` (`sha256:<hex>`), `payToProof` outcomes, Public Suffix List owner isolation with the default `*` rule, and the buyer `acceptedKeys` allowlist evaluated last. Missing, null, or empty `authorization.validBefore` values return `AUTHORIZATION_OUTLIVES_RECEIPT`; non-integer values return `EXPIRED`; non-finite numbers in the receipt or accepted terms return `NOT_CANONICAL` between `WRONG_MODE` and `NONCE_NOT_RECEIPT_DIGEST`. The package vendors the pinned 64+12 fixtures for suite commit `71082efc59223b80c6652c10093f2ba1468fb88d` and passes 76/76 cases. The ZeroDev Kernel ERC-7579 hook example is in `examples/zerodev-kernel-hook/`.
 
 ```ts
 import { verifyReceiptFirstV2 } from "valid8tion-x402";

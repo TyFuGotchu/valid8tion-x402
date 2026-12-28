@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  RECEIPT_FIRST_V2_RESULT_CODES,
   canonicalizeJcs,
   computePolicyVersion,
   publicSuffixOwner,
@@ -20,11 +21,11 @@ function loadCases(file: string): VectorCase[] {
   return (JSON.parse(raw) as { cases: VectorCase[] }).cases;
 }
 
-describe("x402 receipt-first v2 conformance (frozen suite 25cab9c, 69/69 Mode 1)", () => {
+describe("x402 receipt-first v2 conformance (suite 71082ef, 76/76 Mode 1)", () => {
   const vectors = loadCases("vectors.json");
   const buyerList = loadCases("buyer_list.json");
 
-  it("vectors.json: 57 / 57 PASS", () => {
+  it("vectors.json: 64 / 64 PASS", () => {
     let passed = 0;
     const failures: string[] = [];
     for (const testCase of vectors) {
@@ -40,8 +41,8 @@ describe("x402 receipt-first v2 conformance (frozen suite 25cab9c, 69/69 Mode 1)
     }
     console.log(`vectors.json: ${passed} / ${vectors.length} PASS`);
     expect(failures).toEqual([]);
-    expect(passed).toBe(57);
-    expect(vectors).toHaveLength(57);
+    expect(passed).toBe(64);
+    expect(vectors).toHaveLength(64);
   });
 
   it("buyer_list.json: 12 / 12 PASS", () => {
@@ -63,7 +64,7 @@ describe("x402 receipt-first v2 conformance (frozen suite 25cab9c, 69/69 Mode 1)
     expect(buyerList).toHaveLength(12);
   });
 
-  it("fails closed with EXPIRED for missing, empty, or non-integer authorization.validBefore", () => {
+  it("returns AUTHORIZATION_OUTLIVES_RECEIPT for missing, null, or empty authorization.validBefore", () => {
     const base = vectors.find((testCase) => testCase.expect === "BOUND");
     expect(base).toBeDefined();
     const clone = () =>
@@ -82,28 +83,72 @@ describe("x402 receipt-first v2 conformance (frozen suite 25cab9c, 69/69 Mode 1)
       "BOUND"
     );
 
-    for (const malformed of [
-      undefined,
-      null,
-      "",
-      " ",
-      "1.5",
-      "abc",
-      "1e9",
-      "-1",
-      -1,
-      1.5,
-      Number.NaN,
-      {},
-    ]) {
+    for (const missing of [undefined, null, ""]) {
       const testCase = clone();
-      if (malformed === undefined) delete testCase.authorization.validBefore;
-      else testCase.authorization.validBefore = malformed;
+      if (missing === undefined) delete testCase.authorization.validBefore;
+      else testCase.authorization.validBefore = missing;
+      const result = verifyReceiptFirstV2(testCase as unknown as ReceiptFirstV2VerificationInput);
+      expect(result.result, `validBefore=${String(missing)}`).toBe("AUTHORIZATION_OUTLIVES_RECEIPT");
+      expect(result.ok).toBe(false);
+      expect(result.bound).toBe(false);
+    }
+  });
+
+  it("fails closed with EXPIRED for non-integer authorization.validBefore", () => {
+    const base = vectors.find((testCase) => testCase.expect === "BOUND");
+    expect(base).toBeDefined();
+    for (const malformed of [" ", "1.5", "abc", "1e9", "-1", -1, 1.5, Number.NaN, {}]) {
+      const testCase = structuredClone(base!) as unknown as {
+        authorization: Record<string, unknown>;
+        [key: string]: unknown;
+      };
+      testCase.authorization.validBefore = malformed;
       const result = verifyReceiptFirstV2(testCase as unknown as ReceiptFirstV2VerificationInput);
       expect(result.result, `validBefore=${String(malformed)}`).toBe("EXPIRED");
       expect(result.ok).toBe(false);
       expect(result.bound).toBe(false);
     }
+  });
+
+  it("returns NOT_CANONICAL for non-finite receipt or terms numbers, after WRONG_MODE", () => {
+    const base = vectors.find((testCase) => testCase.expect === "BOUND");
+    expect(base).toBeDefined();
+    expect(RECEIPT_FIRST_V2_RESULT_CODES.indexOf("NOT_CANONICAL")).toBe(
+      RECEIPT_FIRST_V2_RESULT_CODES.indexOf("WRONG_MODE") + 1
+    );
+    const clone = () =>
+      structuredClone(base!) as unknown as {
+        receipt: Record<string, unknown>;
+        accepted: Record<string, unknown>;
+        [key: string]: unknown;
+      };
+
+    for (const nonFinite of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const receiptCase = clone();
+      receiptCase.receipt.checkedAt = nonFinite;
+      const receiptResult = verifyReceiptFirstV2(
+        receiptCase as unknown as ReceiptFirstV2VerificationInput
+      );
+      expect(receiptResult.result, `receipt checkedAt=${nonFinite}`).toBe("NOT_CANONICAL");
+      expect(receiptResult.ok).toBe(false);
+      expect(receiptResult.bound).toBe(false);
+
+      const termsCase = clone();
+      termsCase.accepted.maxTimeoutSeconds = nonFinite;
+      const termsResult = verifyReceiptFirstV2(
+        termsCase as unknown as ReceiptFirstV2VerificationInput
+      );
+      expect(termsResult.result, `terms maxTimeoutSeconds=${nonFinite}`).toBe("NOT_CANONICAL");
+      expect(termsResult.ok).toBe(false);
+      expect(termsResult.bound).toBe(false);
+    }
+
+    const wrongMode = clone();
+    wrongMode.receipt.mode = "nonce_first";
+    wrongMode.receipt.checkedAt = Number.NaN;
+    expect(
+      verifyReceiptFirstV2(wrongMode as unknown as ReceiptFirstV2VerificationInput).result
+    ).toBe("WRONG_MODE");
   });
 
   it("canonicalizes JCS decimals and refuses unsafe integers and non-ASCII keys", () => {

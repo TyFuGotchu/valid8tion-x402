@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.5.4
 
-- Added `verifyReceiptFirstV2WithDns(input, options)`: runs `verifyReceiptFirstV2`, then checks a `BOUND` receipt's `payToProof` against the seller's `_x402-payto` DNS records (x402 `#4524`). Returns `PAYTO_FAILED` when DNS lists other addresses, or when the receipt says `verified` and DNS doesn't. A failed or slow lookup is reported as `unchecked` and doesn't fail the receipt. Uses `x402-trust-guard`, a new optional peer dependency. `verifyReceiptFirstV2` is unchanged and still makes no network calls.
+- Added optional DNS `payToProof` verification with `verifyReceiptFirstV2WithDns` (exported from the package root with matching `.d.ts` types), backed by the optional `x402-trust-guard` peer dependency. Offline verification stays network-free, and a DNS lookup that errors or runs long is reported as `unchecked` without changing the receipt verdict.
+- Aligned Mode 1 receipt-first conformance with the 76/76 vectors at `babyblueviper1/invinoveritas` commit `71082efc59223b80c6652c10093f2ba1468fb88d` (`vectors.json` 64 cases, `buyer_list.json` 12 cases). Missing, null, or empty `authorization.validBefore` returns `AUTHORIZATION_OUTLIVES_RECEIPT`; non-finite numbers in receipt or terms return `NOT_CANONICAL` between `WRONG_MODE` and `NONCE_NOT_RECEIPT_DIGEST`.
+- Added the ZeroDev Kernel ERC-7579 smart-wallet hook example under `examples/zerodev-kernel-hook/` with `Valid8KernelHook.sol`, ABI/EIP-712 tests, and an `install-hook.ts` wiring guide.
 
 ## 0.5.3
 
