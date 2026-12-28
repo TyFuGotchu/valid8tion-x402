@@ -1,0 +1,436 @@
+# valid8tion-x402
+
+[![Valid8 MCP connector](https://glama.ai/mcp/connectors/io.github.TyFuGotchu/valid8/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.TyFuGotchu/valid8)
+
+Drop-in x402 pre-payment circuit breaker, Spend Guard, async Rail Risk telemetry, and co-signed Valid8tion delivery receipts for Base.
+
+## 0.5.3: x402 receipt-first v2 conformance verifier
+
+`verifyReceiptFirstV2(input)` implements the frozen x402 `#4932` Mode 1 receipt-first rules: strict RFC 8785 JCS, mandatory explicit `alg`, Ed25519 over the raw 32-byte receipt digest with issuer JWKS lookup, content-addressed `intentBinding.policyVersion` (`sha256:<hex>`), `payToProof` outcomes, Public Suffix List owner isolation with the default `*` rule, and the buyer `acceptedKeys` allowlist evaluated last. Missing, empty, or non-integer `authorization.validBefore` values fail closed with `EXPIRED`. The package vendors the pinned 57+12 fixtures for frozen suite commit `25cab9c2193116432fd0ffc660080e444618c36e` (fixture source `962f840c526e7c38ac6222e44878f2f932dfe2f1` / `f020dda1516bda10c6a78fcf8a70fd4fadc52429`) and passes 69/69 cases.
+
+```ts
+import { verifyReceiptFirstV2 } from "valid8tion-x402";
+
+const verdict = verifyReceiptFirstV2({
+  receipt,
+  accepted,
+  authorization,
+  requestedUrl,
+  settledAt,
+  jwks,
+  policyObject,
+  publicSuffixes,
+  acceptedKeys, // optional RFC 7638 thumbprints; [] accepts nobody
+});
+if (!verdict.bound) throw new Error(verdict.result);
+console.log(verdict.issuer, verdict.keyThumbprint);
+```
+
+## 0.5.2: Bidirectional payment binding, receiptHash, and authorizePaymentIntent
+
+### authorizePaymentIntent
+
+```ts
+import { authorizePaymentIntent } from "valid8tion-x402";
+
+const result = await authorizePaymentIntent(
+  {
+    expectedHost: "seller.example",
+    resource: "https://seller.example/api/paid",
+    payTo: "0xB303c98412fDE07780D574BFcbB8Be650745D8c7",
+    maxAmount: "5000", // integer USDC atomic units ($0.005)
+    paymentNonce: "0x...", // optional bytes32 EIP-3009 nonce
+  },
+  { apiKey: process.env.VALID8_API_KEY } // valid $VLD8 v8_live_ key: zero per-call fees
+);
+// result.receipt, result.receiptHash, result.bindingMode, result.recommendedEip3009Nonce,
+// result.standing, result.intentBinding, result.deliveryEvidence
+```
+
+`authorizePaymentIntent` calls `POST /api/x402/authorize-intent` (x402 v2 Base USDC `$0.005`, or zero per-call fees with a valid `$VLD8` `v8_live_` API key), verifies the Ed25519 receipt signature locally, and checks the deterministic SHA-256 `receiptHash`. Without an API key, the x402 v2 `PAYMENT-REQUIRED` challenge is surfaced on `AuthorizePaymentIntentError.paymentRequired` with code `payment_required`.
+
+### Bidirectional receipt and payment binding
+
+When `paymentNonce` is omitted (x402 `exact` EIP-3009 default), the signed receipt carries no payment nonce field, `bindingMode` is `receipt_first_eip3009_nonce`, and `recommendedEip3009Nonce` equals `receiptHash`. Payers can pass `receiptHash` directly as the EIP-3009 `nonce` to prove pre-settlement existence onchain in `AuthorizationUsed`. When `paymentNonce` is supplied (non-selectable-nonce schemes), `bindingMode` is `nonce_first_fallback` and `recommendedEip3009Nonce` is `null`.
+
+Clearance receipts now sign optional `paymentNonce` (bytes32 EIP-3009 nonce) and `authorizationHash` (bytes32) into the canonical Ed25519 payload alongside `(payTo, asset, maxAmount, resource, expiry)`. Every receipt carries a deterministic SHA-256 `receiptHash` (`0x...`) computed over the unsigned receipt without `signature` and `receiptHash`, so one receipt binds one payment. `computeClearanceReceiptHash(receipt)` recomputes it offline, and `verifyClearanceReceipt` returns `receipt_hash_mismatch` when it differs.
+
+Clearance responses also include separately falsifiable layer objects: `standing` (`status`, `ofacStatus`: `not_detected` | `flagged` | `unavailable`, `ofacDatasetHash`, optional `agentScore`/`contractCheck`), `intentBinding` (`status`: `matched` | `mismatched` | `unverified`, optional `expectedHost`/`actualHost`, `homographCheck`), and `deliveryEvidence` (`status: "pending_settlement"`, `reportEndpoint`). Callers that omit `paymentNonce` or `expectedHost` keep working with `0.5.0`/`0.5.1` behavior.
+
+`createSpendGuardClient` accepts `paymentNonce`, `authorizationHash`, and `expectedReceiptHash` (in options or per-call overrides), sends `paymentNonce`, `authorizationHash`, and `expectedHost` to the clearance endpoint, and returns `receiptHash`, `standing`, `intentBinding`, and `deliveryEvidence` on the inspect result. `checkClearanceReceiptBinding(receipt, expected)` can require `paymentNonce`, `authorizationHash`, `expectedHost`, and `receiptHash`.
+
+### Spend Guard for wallets and agent frameworks
+
+```ts
+import { createSpendGuardClient, verifyClearanceReceipt } from "valid8tion-x402";
+
+const guard = createSpendGuardClient({
+  payer: buyer.address,
+  maxAmountAtomic: "50000", // integer token base units, never floating-point USD
+  expectedHost: "seller.example", // canonical host bound to buyer intent
+  allowedHosts: ["seller.example"], // non-ASCII/punycode hosts rejected unless listed
+  expectedPayTo: "0xB303c98412fDE07780D574BFcbB8Be650745D8c7",
+  allowedPayTo: ["0xB303c98412fDE07780D574BFcbB8Be650745D8c7"],
+  pinnedPayTo: "0xB303c98412fDE07780D574BFcbB8Be650745D8c7",
+  requireVerifiedBinding: true,
+  failMode: "closed",
+});
+
+// Inspect PAYMENT-REQUIRED before signing EIP-3009 or Permit2
+const result = await guard.inspect(paymentRequired, { paymentFlow: "eip3009" });
+if (!result.allowed) throw new Error(result.reasonCodes.join(", "));
+
+// Offline Ed25519 verification using clearanceSigners[] from /.well-known/valid8-signers.json
+const verified = verifyClearanceReceipt(result.receipt, publicKeys);
+```
+
+`createSpendGuardClient` parses `PAYMENT-REQUIRED`, selects the Base USDC accept, requests a signed Pre-Settlement Clearance Receipt from `POST /api/x402/clearance/issue`, and verifies the policy decision, price cap, `payTo` binding, sanctions screening status, expiry, exact payment binding, and Ed25519 signature before allowing signing. `verifyClearanceReceipt` and `fetchClearanceSigners` support offline verification.
+
+### Intent binding and settlement retry idempotency
+
+`expectedHost` / `allowedHosts` and `expectedPayTo` / `allowedPayTo` bind the 402 challenge to the buyer's explicit intent before any authorization is signed. Hostnames are normalized through punycode; non-ASCII homographs and `xn--` lookalikes are rejected unless explicitly allowlisted; single-character confusable spoofs (`0`/`o`, `1`/`l`/`I`, `rn`/`m`) return `HOMOGRAPH_HOST_DETECTED`. Other mismatches return `INTENT_HOST_MISMATCH` or `INTENT_PAYTO_MISMATCH`.
+
+A bounded, TTL-expiring local idempotency ledger keys each allowed payment intent by `(intentKey || canonicalResource, payTo, asset, amount)`. A repeated inspect for the same intent returns `DUPLICATE_SETTLEMENT_RETRY_BLOCKED` unless the caller passes a fresh `intentKey` or `allowDuplicateRetry: true`. Tune the ledger with `ledgerTtlMs` (default ten minutes) and `ledgerMaxEntries` (default 1000).
+
+### Zero-latency async after-settle shadow telemetry
+
+```ts
+import { attachValid8ToFacilitator } from "valid8tion-x402/facilitator";
+
+attachValid8ToFacilitator(facilitator, {
+  mode: "shadow",
+  facilitatorId: "my-facilitator",
+  telemetry: {
+    maxSize: 500, // bounded ring buffer; drops on saturation and records counts
+    batchSize: 50,
+    header: { partnerId: "my-facilitator", secret: process.env.VALID8_FACILITATOR_HMAC_SECRET },
+  },
+});
+```
+
+`onAfterSettle` only calls a synchronous `enqueue()`. A background timer flushes batches to `POST /api/v1/telemetry/settlement`; settlement never awaits network I/O. On saturation, new events are dropped and reported through `onDrop` and `stats()`. Use `createSettlementTelemetryQueue` directly for custom pipelines, and `signFacilitatorHeader(payload, { partnerId, secret })` (or `privateKey` for Ed25519) to build the `X-VALID8-FACILITATOR` attribution header. Telemetry never sends API keys, authorization signatures, or raw request bodies.
+
+## Install
+
+```bash
+npm install valid8tion-x402 viem
+```
+
+## Buyer: 3-line drop-in
+
+```ts
+import { createValid8Fetch } from "valid8tion-x402";
+
+const valid8Fetch = createValid8Fetch({ buyerAccount, agentId: 1238436, minScore: 60 });
+const response = await valid8Fetch("https://seller.example/api/paid");
+```
+
+Before payment, `valid8Fetch` reads the agent's live Valid8 health from
+`https://quicksilveralgo.com/api/v1/agents/{agentId}/health` (or resolves `agentId`
+from the request URL or `/api/valid8/lookup`). It throws `Valid8CircuitBreakerError`
+when the agent is offline, spoofed, blocked, or below `minScore` while `failClosed`
+is `true` (the default). Set `failClosed: false` to warn and continue.
+
+After the paid fetch, if the seller returns an `X-Valid8-Receipt` header or an x402
+v2 `extensions["valid8tion-receipt"]` envelope, the buyer verifies the seller
+signature and response hash, co-signs the same EIP-712 receipt, and posts the
+dual-signed receipt to `${baseUrl}/api/x402/receipts`. Receipt failures never throw
+or change the paid response. They are reported through `onWarning` and
+`response.valid8`.
+
+`createValid8Fetch` also reads the official x402 Offer & Receipt extension receipt
+from `PAYMENT-RESPONSE` `extensions["offer-receipt"].info.receipt` and surfaces
+both receipts on `response.valid8`: the official `officialReceipt` plus the Valid8
+`receiptDigest`, `witnessSig`, `easUid`, and `verifyUrl` fields. The response body is
+not modified. The official receipt is server-signed commercial proof that a resource
+was paid; the Valid8 v2 receipt adds buyer and seller co-signatures over
+outcome-level delivery evidence (request/response hashes, outcome, payer-bound
+nonce, and optional Base EAS anchoring).
+
+The response keeps its original body and status. When submission succeeds, the
+verification URL is on `response.valid8.verifyUrl`, `response.receiptVerifyUrl`,
+and the `X-Valid8-Receipt-Verify-Url` response header when headers are mutable.
+
+## One-line wrapper: withValid8CircuitBreaker
+
+```ts
+import { withValid8CircuitBreaker } from "valid8tion-x402";
+
+const guardedFetch = withValid8CircuitBreaker(fetch, { batch: true });
+```
+
+Wrap an existing fetch implementation. Before the wrapped request is allowed to pay or
+continue to a paid seller, the wrapper reads live Valid8 health. For one agent it uses
+the single agent check. With `{ batch: true }` and `agentIds`, it calls
+`POST https://quicksilveralgo.com/api/x402/precheck/batch` with a JSON body
+`{"agentIds":[...]}` in chunks of 50. No agent IDs are dropped. `failClosed` defaults
+to `true`. When `failClosed` is `false`, the wrapper warns and continues without
+changing the health result. A $VLD8 balance never changes the precheck decision. The
+wrapper does not take custody of funds. The original response body and status are
+preserved. When `buyerAccount` is set, receipt co-signing matches `createValid8Fetch`.
+
+```ts
+const response = await guardedFetch("https://seller.example/api/paid", undefined, {
+  agentIds: [1238436],
+});
+```
+
+Pass `agentId` for one target, or `agentIds` with `{ batch: true }` for 1 to 50 IDs
+per batch call. Larger lists split into chunks of 50. An ID outside the safe integer
+range fails the batch instead of being sent in a shortened form. Use `precheckHeaders`
+to send a precheck payment header when the batch endpoint requires one.
+
+Outbound calls use HTTPS only. Literal private, loopback, link-local, and metadata
+hosts are rejected, redirects are not followed, and each call has a timeout: 8 seconds
+for Valid8 and 30 seconds for the seller request. A rejected URL is not requested.
+
+### Integration notes
+
+Vercel AI SDK: call the guarded fetch inside the paid tool's `execute` callback, before
+payment is sent.
+
+```ts
+const paidTool = tool({
+  description: "Paid seller call",
+  execute: async (input) => {
+    const response = await guardedFetch(sellerUrl, { method: "POST", body: input }, {
+      agentId: input.agentId,
+    });
+    return response.json();
+  },
+});
+```
+
+LangGraph: wrap the payment tool, not only the prompt. The guard must run in the code
+path that creates the paid request.
+
+OpenAI Agents SDK: enforce the check in the payment operation or a tool input
+guardrail. MCP tool filters are not a payment check.
+
+thirdweb x402 routers: run the precheck on the buyer side before the wallet signs.
+
+`@x402/core` 2.35.0+: `withValid8(client, options)` registers the precheck on `x402Client.onBeforePaymentCreation` and returns `{ abort: true, reason }` in fail-closed mode so the buyer aborts before signing. The default mode is informational fail-open; set `failClosed: true` (or `failOpen: false`) to enforce. It returns `{ client, lastDecision, check }`; use `check(context)` directly if your client version cannot abort from the hook. Do not use `x402HTTPClient.onPaymentRequired` as an abort hook; it only returns optional headers.
+
+```ts
+import { withValid8 } from "valid8tion-x402";
+
+const guarded = withValid8(client, { failClosed: true, agentId: 1238436 });
+const decision = await guarded.check(context);
+if (decision.abort) throw new Error(decision.reason);
+```
+
+## Seller: 3-line drop-in
+
+```ts
+import { createReceiptNonce, signValid8Receipt } from "valid8tion-x402";
+
+const issuedAt = BigInt(Math.floor(Date.now() / 1000));
+const signed = await signValid8Receipt({
+  sellerAccount,
+  agentId,
+  payer: buyer,
+  seller: sellerAccount.address,
+  resource: "https://seller.example/api/paid",
+  paymentNetwork: "eip155:8453",
+  asset,
+  amount,
+  transactionHash,
+  requestBody,
+  responseBody,
+  outcome: "delivered",
+  issuedAt,
+  expiresAt: issuedAt + 3600n,
+  nonce: createReceiptNonce(),
+});
+res.headers.set(signed.headerName, signed.headerValue);
+```
+
+`signValid8Receipt` hashes the exact request and response bodies with `keccak256`,
+signs the shared v2 `Valid8tionDeliveryReceipt` EIP-712 typed data, and returns
+`{ receipt, sellerSig, headerName: "X-Valid8-Receipt", headerValue }`. Pass the
+exact response body string or bytes that the server sends so the buyer's response
+hash check matches. `issuedAt` defaults to the current time, `expiresAt` defaults to
+one hour later, and `nonce` defaults to a fresh random bytes32.
+
+## Facilitator: pre-settlement circuit breaker
+
+### `@x402/core` v2 drop-in (5 lines)
+
+Any `@x402/core/facilitator` `x402Facilitator` exposes `.onBeforeVerify(fn)` and `.onBeforeSettle(fn)`. Attach Valid8 in five lines:
+
+```ts
+import { attachValid8ToFacilitator } from "valid8tion-x402/facilitator";
+
+// npm install valid8tion-x402
+attachValid8ToFacilitator(facilitator, { mode: "shadow", failOpen: true, timeoutMs: 250 });
+// Shadow Mode: 0% settlement risk, live telemetry. Switch to mode: "enforce" for the circuit breaker.
+```
+
+Defaults for the hooks: `failOpen: true`, `timeoutMs: 250`, `cacheTtlMs: 60000`, `mode: "enforce"`. The hooks read `payTo`, `network`, and `resource` from the hook context (`requirements` / `paymentRequirements`, `payload` / `paymentPayload`). Verified denials block in enforce mode; transient network errors or timeouts fail open. In `mode: "shadow"` decisions are reported through `onDecision` and never block. Optional `apiKey` / `wallet` send `X-Valid8-Key` / `X-Valid8-Wallet` for high-volume cached lookups. Use `createX402FacilitatorHooks(options)` to register the hooks manually.
+
+### Wrap any settle() pipeline
+
+Wrap any standard x402 facilitator object with `wrapFacilitatorSettle` so `settle()` checks Valid8 before a USDC transfer is broadcast. The module is exported from the package root and from `valid8tion-x402/facilitator`.
+
+```ts
+import { wrapFacilitatorSettle } from "valid8tion-x402/facilitator";
+
+const valid8Facilitator = wrapFacilitatorSettle(facilitator, {
+  baseUrl: "https://quicksilveralgo.com",
+  minHealthScore: 60,
+  requirePayToMatch: true,
+  failOpen: false,
+});
+const result = await valid8Facilitator.settle(paymentPayload, paymentRequirements);
+```
+
+Defaults: `minHealthScore` 60, `requirePayToMatch` true, `blockStatuses` `["offline", "degraded"]`, `cacheTtlMs` 30000, `timeoutMs` 250, `failOpen` false. A blocked settlement returns `{ success: false, errorReason: "valid8_circuit_breaker_blocked", valid8 }`. Use `createFacilitatorCircuitBreaker` directly for custom settle pipelines. Integration guide: https://quicksilveralgo.com/valid8/facilitators
+
+## Signed non-delivery proofs
+
+When a paid x402 request fails, sign an EIP-712 `Valid8tionNonDeliveryProof` (domain `Valid8tionReceipt`, version 2, chain ID 8453, no verifying contract) and submit it to `https://quicksilveralgo.com/api/x402/non-delivery` as `{ proof, payerSignature }`.
+
+```ts
+import { hashNonDeliveryProof, signNonDeliveryProof, verifyNonDeliveryProof } from "valid8tion-x402";
+
+const signed = await signNonDeliveryProof(proof, buyerAccount);
+const ok = await verifyNonDeliveryProof(signed.proof, signed.signature, { client });
+const digest = hashNonDeliveryProof(signed.proof);
+```
+
+Failure reasons: `timeout`, `http_5xx`, `empty_response`, `invalid_payload`, `connection_refused`. `createValid8Fetch` accepts `generateNonDeliveryProof: true` to attach a signed proof on timeout, network error, or HTTP 5xx responses.
+
+## Smart-account verification
+
+Verification accepts an optional `{ client }` with a Base viem PublicClient.
+`client.verifyTypedData` verifies EOAs, deployed ERC-1271 smart accounts, and
+counterfactual ERC-6492 signatures.
+
+```ts
+import { createPublicClient, http } from "viem";
+import { base } from "viem/chains";
+import {
+  verifyBuyerSignature,
+  verifyDeliveryReceiptSignatures,
+} from "valid8tion-x402";
+
+const client = createPublicClient({ chain: base, transport: http() });
+const buyerResult = await verifyBuyerSignature(receipt, buyerSig, { client });
+const result = await verifyDeliveryReceiptSignatures(receipt, buyerSig, sellerSig, { client });
+```
+
+`verifyBuyerSignature`, `verifySellerSignature`, and
+`verifyDeliveryReceiptSignatures` return `{ valid, reason, ... }`. Without a
+`client`, standalone EIP-712 recovery is EOA-only. A failed standalone check
+returns `{ valid: false, reason: "SMART_ACCOUNT_REQUIRES_CLIENT" }` because the
+library cannot tell whether the address is a smart account without an RPC call.
+Boolean compatibility wrappers `isBuyerSignatureValid`, `isSellerSignatureValid`,
+and `isDeliveryReceiptValid` are also exported.
+
+## EIP-712 compatibility
+
+The default v2 specification is:
+
+- Domain: name `Valid8tionReceipt`, version `2`, chain ID `8453`. No
+  `verifyingContract` is set. A dedicated verifier contract address will be added
+  to the domain in a future version.
+- Primary type: `Valid8tionDeliveryReceipt`
+- Fields, in order: `agentId` (`uint256`), `payer` (`address`), `seller`
+  (`address`), `resource` (`string`), `paymentNetwork` (`string`), `asset`
+  (`address`), `amount` (`uint256`), `transactionHash` (`bytes32`), `requestHash`
+  (`bytes32`), `responseHash` (`bytes32`), `outcome` (`string`), `issuedAt`
+  (`uint64`), `expiresAt` (`uint64`), `nonce` (`bytes32`).
+
+`paymentNetwork` is `eip155:8453`. `amount` is an integer in asset base units.
+`outcome` is `delivered`, `failed`, or `malformed`.
+
+### Time window and nonce
+
+- `issuedAt` must be at most 60 seconds in the future.
+- `expiresAt` must be in the future.
+- `expiresAt - issuedAt` must be at most 24 hours.
+- `nonce` is unique per payer. The hosted receipt API rejects a reused nonce with
+  HTTP 409 and code `NONCE_REUSED`.
+
+### Wire envelope
+
+Canonical v2 envelope in `X-Valid8-Receipt` (base64url or standard base64 JSON)
+and `extensions["valid8tion-receipt"]`:
+
+```json
+{ "v": 2, "version": "2", "receipt": {}, "payerSignature": "0x…", "sellerSignature": "0x…" }
+```
+
+Parsers accept `payerSignature`/`buyerSig` and `sellerSignature`/`sellerSig` so
+existing callers keep working.
+
+### Official x402 Offer & Receipt extension
+
+Valid8 complements the official x402 Foundation Offer & Receipt extension. Use the
+additive helpers:
+
+```ts
+import {
+  parseOfficialX402Receipt,
+  verifyOfficialX402Receipt,
+  createOfficialX402Receipt,
+} from "valid8tion-x402";
+
+const official = parseOfficialX402Receipt(response); // PAYMENT-RESPONSE or object
+const check = await verifyOfficialX402Receipt(official, { expectedSigner, client });
+const created = await createOfficialX402Receipt(
+  { network: "eip155:8453", resourceUrl, payer, transaction },
+  sellerAccount,
+);
+```
+
+The helpers use the normative EIP-712 domains `x402 offer` and `x402 receipt`
+(version `1`, chain ID `1`) and the Offer/Receipt primary types. No EIP-712 types
+are transmitted on the wire. `verifyOfficialX402Receipt` supports EOA recovery and
+ERC-1271/ERC-6492 verification when a Base viem PublicClient is passed as `client`.
+
+### Legacy v1 receipts
+
+Receipts issued before v0.1.1 still verify. Envelopes without `v` are treated as
+v1, and new envelopes include `v: 2`. The legacy domain and types are exported as
+`LEGACY_V1_DELIVERY_RECEIPT_DOMAIN`,
+`LEGACY_V1_DELIVERY_RECEIPT_PRIMARY_TYPE`, and
+`LEGACY_V1_DELIVERY_RECEIPT_TYPES`. Stored v1 receipts are never re-hashed or
+rewritten.
+
+## Options
+
+`createValid8Fetch({ baseUrl, buyerAccount, minScore, failClosed, submitReceipt, fetchImpl, ... })`
+
+| Option | Default | Purpose |
+| --- | --- | --- |
+| `baseUrl` | `https://valid8tion.xyz` | Valid8 API base for receipt POSTs |
+| `buyerAccount` | required | viem account with `address` and `signTypedData` |
+| `minScore` | `60` | Minimum Valid8 health score |
+| `failClosed` | `true` | Throw `Valid8CircuitBreakerError` when health fails or blocks |
+| `submitReceipt` | `true` | Co-sign and submit seller receipt envelopes |
+| `fetchImpl` | `fetch` | Custom fetch for health, paid request, and receipt POST |
+| `agentId` | inferred | Agent ID for the health check |
+| `endpoint` | request URL | Endpoint used for lookup when `agentId` is not set |
+| `onWarning` | console warning | Receipt or circuit breaker warning hook |
+| `healthBaseUrl` | `https://quicksilveralgo.com` | Valid8 health API origin |
+| `anchorToEas` | unset | Pass through to the receipt API |
+| `verifySettlement` | unset | Pass through to the receipt API |
+
+## Errors and warnings
+
+`Valid8CircuitBreakerError` has `code`, `message`, `agentId`, `status`, `score`,
+`minScore`, `reasons`, and `decision`. Codes: `agent_unresolved`,
+`health_unavailable`, `invalid_health_response`, `agent_not_found`,
+`agent_offline`, `agent_spoofed`, `agent_blocked`, `score_below_minimum`.
+
+Warnings use `{ code, message, agentId?, details? }`. Receipt warning codes include
+`response_hash_mismatch`, `seller_signature_invalid`, `buyer_mismatch`,
+`receipt_submission_failed`, and `receipt_rejected`.
+
+## Build and test
+
+```bash
+npm run build
+npm test
+```

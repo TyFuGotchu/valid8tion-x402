@@ -1,0 +1,73 @@
+# Changelog
+
+## 0.5.3
+
+- Added the normative x402 Mode 1 receipt-first v2 verifier: `verifyReceiptFirstV2`, `decideReceiptFirstV2`, `computeReceiptFirstDigest`, `computeReceiptFirstTermsHash`, `computePolicyVersion`, `canonicalizeJcs`, `publicSuffixOwner`, and `rfc7638Thumbprint`, plus structured result codes and typed inputs.
+- Enforces strict RFC 8785 JCS canonicalization, explicit `alg`, Ed25519 verification over the raw 32-byte receipt digest with `{issuer}/.well-known/jwks.json` key resolution, content-addressed `policyVersion`, `payToProof` outcomes, Public Suffix List issuer/seller isolation including the default `*` rule, and buyer `acceptedKeys` allowlist evaluation last. Absent/null list means no list; `[]` accepts nobody.
+- Added the `EXPIRED` result code. Missing, empty, or non-integer `authorization.validBefore` values now fail closed with `EXPIRED`.
+- Vendored the frozen 57 `vectors.json` cases and 12 `buyer_list.json` cases pinned to frozen suite commit `25cab9c2193116432fd0ffc660080e444618c36e` (fixture source `962f840c526e7c38ac6222e44878f2f932dfe2f1`, frozen vector commit `f020dda1516bda10c6a78fcf8a70fd4fadc52429`), with a `test:conformance` script. All 69 cases pass.
+- Added the Glama live health badge and documented the v2 verifier in the package README. Existing `0.5.2` exports and receipt formats remain compatible.
+
+## 0.5.2
+
+- Added `authorizePaymentIntent(input, options)` and `AuthorizePaymentIntentError` for the flagship `POST /api/x402/authorize-intent` endpoint. It sends `{ expectedHost, resource, payTo, asset, maxAmount, paymentNonce?, intentKey?, chainId? }`, uses `X-Valid8-Key` for zero-per-call-fee `$VLD8` `v8_live_` keys, surfaces the x402 v2 Base USDC `$0.005` challenge on HTTP 402, verifies the Ed25519 receipt signature, validates the deterministic `receiptHash`, and returns `standing`, `intentBinding`, and `deliveryEvidence` layer objects.
+- Extended Clearance receipts with optional signed `paymentNonce` and `authorizationHash` payment fields, a deterministic SHA-256 `receiptHash` (`0x...`), and the `standing`, `intentBinding`, and `deliveryEvidence` layer types. Added `computeClearanceReceiptHash(receipt)`. `verifyClearanceReceipt` validates `receiptHash` when present and returns `receipt_hash_mismatch` on mismatch. `checkClearanceReceiptBinding` supports `paymentNonce`, `authorizationHash`, `expectedHost`, and `receiptHash` requirements.
+- Extended `createSpendGuardClient` with `paymentNonce`, `authorizationHash`, and `expectedReceiptHash` options and overrides. Requests now include `paymentNonce`, `authorizationHash`, and `expectedHost` when supplied. Inspect results include `receiptHash`, `standing`, `intentBinding`, and `deliveryEvidence`.
+- Added `bindingMode` and `recommendedEip3009Nonce` to `authorizePaymentIntent` and Spend Guard inspect results. When `paymentNonce` is omitted (x402 exact EIP-3009 default), the signed receipt omits any payment nonce field, `bindingMode` is `receipt_first_eip3009_nonce`, and `recommendedEip3009Nonce` equals `receiptHash` so the payer can use it directly as the EIP-3009 nonce. When `paymentNonce` is supplied (non-selectable-nonce schemes), `bindingMode` is `nonce_first_fallback` and `recommendedEip3009Nonce` is `null`.
+- Clearance callers that omit `paymentNonce` or `expectedHost` remain compatible with `0.5.0` and `0.5.1` flows.
+
+## 0.5.1
+
+- Added instruction-to-recipient binding to `createSpendGuardClient`: optional `expectedHost` / `allowedHosts` and `expectedPayTo` / `allowedPayTo` constraints. Hostnames are normalized through URL/punycode (`toASCII`), non-ASCII homographs and punycode lookalikes are rejected unless explicitly allowlisted, and single-character confusable spoofs (`0`/`o`, `1`/`l`/`I`, `rn`/`m`, `5`/`s`) are detected before any authorization is signed. Mismatches fail closed with `INTENT_HOST_MISMATCH`, `HOMOGRAPH_HOST_DETECTED`, or `INTENT_PAYTO_MISMATCH`.
+- Added a bounded, TTL-expiring local settlement idempotency ledger keyed by `(intentKey || canonicalResource, payTo, asset, amount)`. After an authorization is allowed for an intent, an automatic retry is blocked with `DUPLICATE_SETTLEMENT_RETRY_BLOCKED` unless the caller passes a fresh `intentKey` or `allowDuplicateRetry: true`. The ledger is capped by `ledgerMaxEntries` and expires entries after `ledgerTtlMs`.
+- Added exported helpers `normalizeHostname`, `isLookalikeHostname`, `confusableHostFold`, `evaluateHostIntent`, `evaluatePayToIntent`, and `spendGuardSettlementKey`.
+
+## 0.5.0
+
+- Added `createSpendGuardClient(options)` for autonomous agent wallets and frameworks. It parses `PAYMENT-REQUIRED`, selects the Base USDC accept, requests a Valid8 Pre-Settlement Clearance Receipt from `POST /api/x402/clearance/issue`, and checks the policy decision, integer base-unit price cap, `payTo` binding and drift, sanctions screening status, expiry, exact payment binding, and Ed25519 signature before EIP-3009 or Permit2 signing. `require()` throws `SpendGuardError` on denial.
+- Added offline Ed25519 receipt verification helpers: `verifyClearanceReceipt`, `checkClearanceReceiptBinding`, `fetchClearanceSigners`, `canonicalJson`, and `hashHex`. Signer keys come from `/.well-known/valid8-signers.json` `clearanceSigners[]`.
+- Added true zero-latency async `onAfterSettle` shadow telemetry: `createSettlementTelemetryQueue({ maxSize, batchSize, flushIntervalMs, header })` uses a bounded in-process ring buffer and background batched flush. `enqueue()` is synchronous, never awaits or blocks settlement, drops and counts events on saturation, and requeues failed batches within the bound.
+- `attachValid8ToFacilitator(facilitator, { facilitatorId, telemetry })` registers the non-blocking `onAfterSettle` hook on `x402Facilitator` instances and returns `valid8TelemetryQueue`.
+- Added `signFacilitatorHeader(payload, options)` for the signed `X-VALID8-FACILITATOR` partner attribution header (`v1.<partnerId>.<timestamp>.<nonce>.<chainId>.<payloadHash>.<signature>`), using HMAC-SHA256 or Ed25519.
+- Added package subpath exports `valid8tion-x402/spend-guard` and `valid8tion-x402/telemetry`.
+- Added documentation for Clearance, Spend Guard, and Rail Risk endpoints at https://quicksilveralgo.com/valid8/facilitators, https://quicksilveralgo.com/valid8/docs.md, OpenAPI, and the Valid8tion Network MCP server.
+
+## 0.4.0
+
+- Added `createX402FacilitatorHooks(options)` and `attachValid8ToFacilitator(facilitator, options)` for `@x402/core/facilitator` v2 `x402Facilitator` instances. They register `onBeforeVerify` and `onBeforeSettle` hooks and extract `payTo`, `network`, and `resource` from the hook context automatically.
+- Facilitator hooks default to `failOpen: true`, `timeoutMs: 250`, and `cacheTtlMs: 60000`. Hot-path lookups use an in-memory TTL cache and a hard timeout so settlement never stalls on network jitter.
+- Added `mode: "shadow"` (telemetry only, never blocks) and `mode: "enforce"` (blocks verified denials) with an `onDecision` callback.
+- Added `timeoutMs` to `FacilitatorCircuitBreakerOptions` with an `AbortController` so existing breakers and `wrapFacilitatorSettle` callers keep working with bounded lookups.
+- Added optional `apiKey` and `wallet` options that pass `X-Valid8-Key` and `X-Valid8-Wallet` headers for cached high-volume lookups.
+
+## 0.3.0
+
+- Added `withValid8CircuitBreaker(fetch, { batch: true })`, a one-line wrapper on an existing fetch implementation. Before a request is allowed to pay or continue to a paid seller, it reads live Valid8 health. Single targets use the agent check. With `batch: true` and `agentIds`, it calls `POST https://quicksilveralgo.com/api/x402/precheck/batch` with `{"agentIds":[...]}` in chunks of 50 and never drops IDs.
+- `failClosed` defaults to `true`. Setting it to `false` warns and continues without changing the health result. A $VLD8 balance never changes the precheck decision. The wrapper takes no custody of funds and preserves the original response body and status.
+- Wrapper options also support `buyerAccount` for receipt co-signing through `createValid8Fetch`.
+- Added integration notes for the Vercel AI SDK, LangGraph, the OpenAI Agents SDK, thirdweb x402 routers, and `@x402/core` 2.35.0+ `x402Client.onBeforePaymentCreation`.
+- Outbound calls require HTTPS, reject private and link-local targets, do not follow redirects, and time out. Valid8 calls use 8 seconds. The seller call uses 30 seconds. An agent ID outside the safe integer range fails the batch instead of being shortened.
+
+## 0.2.0
+
+- Added a pre-settlement circuit breaker for x402 facilitators: `createFacilitatorCircuitBreaker` and `wrapFacilitatorSettle`, exported from the package root and `valid8tion-x402/facilitator`. A wrapped `settle()` checks live Valid8 health and payment recipient match first, then returns `{ success: false, errorReason: "valid8_circuit_breaker_blocked", valid8 }` before broadcasting a USDC transfer. Results use a short in-memory TTL cache and fail closed by default.
+- Added signed x402 non-delivery proofs: EIP-712 `Valid8tionNonDeliveryProof` under the shared `Valid8tionReceipt` v2 domain, with `signNonDeliveryProof`, `verifyNonDeliveryProof` (EOA plus ERC-1271/ERC-6492 with a client), and `hashNonDeliveryProof`.
+- `createValid8Fetch` accepts opt-in `generateNonDeliveryProof: true` and attaches a signed non-delivery proof on timeout, network error, or HTTP 5xx responses without changing existing caller behavior.
+- Added facilitator integration documentation at https://quicksilveralgo.com/valid8/facilitators and non-delivery proof submission at https://quicksilveralgo.com/api/x402/non-delivery.
+
+## 0.1.1
+
+- Agent pages now show one stored claim record across the header, badge status, and claim card, revalidate after a successful claim, and show a Claimed chip in place of the Claim Agent button.
+- Added payment-backed ERC-8004 ReputationRegistry feedback on Base Mainnet: a queue and audit trail, a canonical public proof endpoint at https://valid8tion.xyz/api/erc8004/feedback/[id], Base Builder Code attribution on every write, wallet and hourly-rate guardrails, and an optional ValidationRegistry adapter that no-ops until configured.
+- Agent pages show a compact ERC-8004 Onchain Proofs row when confirmed feedback exists, and the stats and trust pages note the ReputationRegistry proofs at outcome level.
+
+Added ERC-1271/ERC-6492 smart-account verification, spec-aligned v2 receipt types with nonce and expiry, legacy v1 verification.
+
+- Receipts now sign the v2 `Valid8tionDeliveryReceipt` typed data with domain name `Valid8tionReceipt`, version `2`, chain ID `8453`, and no verifying contract.
+- Verification accepts an optional `{ client }` Base viem PublicClient for deployed ERC-1271 and counterfactual ERC-6492 signers.
+- Added `createReceiptNonce()` and time-window checks: `issuedAt` at most 60 seconds ahead, `expiresAt` in the future, and a validity window of at most 24 hours.
+- Legacy v1 receipts still verify with the exported `LEGACY_V1_*` domain and types.
+- Added official x402 Offer & Receipt extension interoperability: `parseOfficialX402Receipt`, `verifyOfficialX402Receipt` (EOA plus ERC-1271/ERC-6492 with a client), and `createOfficialX402Receipt` using the normative `x402 offer` / `x402 receipt` EIP-712 domains and Offer/Receipt types.
+- `createValid8Fetch` now surfaces both the official `PAYMENT-RESPONSE` `extensions["offer-receipt"].info.receipt` and the Valid8 co-signed v2 receipt on `response.valid8` without altering the response body, and submits the official receipt alongside the Valid8 receipt when present.
+- Canonical v2 wire envelope is now `{ v: 2, version: "2", receipt, payerSignature?, sellerSignature }`. Parsers continue to accept `buyerSig`/`sellerSig` aliases and both base64url and standard base64 envelopes.
+- The official receipt is server-signed commercial proof; the Valid8 v2 receipt is buyer+seller co-signed outcome-level delivery evidence with request/response hashes, outcome, a payer-bound nonce, and optional Base EAS anchoring.

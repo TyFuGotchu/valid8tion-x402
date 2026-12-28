@@ -1,0 +1,76 @@
+{
+  "name": "valid8tion-x402",
+  "version": "0.5.3",
+  "description": "Drop-in x402 pre-payment circuit breaker and co-signed Valid8tion delivery receipts for Base.",
+  "homepage": "https://quicksilveralgo.com/valid8",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TyFuGotchu/valid8tion-x402.git"
+  },
+  "bugs": {
+    "url": "https://github.com/TyFuGotchu/valid8tion-x402/issues"
+  },
+  "keywords": [
+    "valid8",
+    "valid8tion",
+    "x402",
+    "base",
+    "erc-8004",
+    "ai-agents",
+    "circuit-breaker"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./facilitator": {
+      "types": "./dist/facilitator.d.ts",
+      "import": "./dist/facilitator.js",
+      "default": "./dist/facilitator.js"
+    },
+    "./spend-guard": {
+      "types": "./dist/spend-guard.d.ts",
+      "import": "./dist/spend-guard.js",
+      "default": "./dist/spend-guard.js"
+    },
+    "./telemetry": {
+      "types": "./dist/telemetry.d.ts",
+      "import": "./dist/telemetry.js",
+      "default": "./dist/telemetry.js"
+    },
+    "./receipt-first-v2": {
+      "types": "./dist/receipt-first-v2.d.ts",
+      "import": "./dist/receipt-first-v2.js",
+      "default": "./dist/receipt-first-v2.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:conformance": "vitest run src/receipt-first-v2.test.ts",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": {
+    "viem": "^2.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "typescript": "^5",
+    "viem": "^2.58.10",
+    "vitest": "^2.1.9"
+  }
+}

@@ -1,0 +1,135 @@
+/**
+ * Local, non-custodial pre-sign guard for decoded x402 402 challenges.
+ * It never signs, never settles, and never changes a Valid8 verdict.
+ */
+
+export const BASE_CHAIN = "eip155:8453";
+export const BASE_USDC = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913";
+
+export type PreSignDecision = "allow" | "allow_with_approval" | "require_approval" | "deny";
+
+export type PreSignReasonCode =
+  | "NETWORK_NOT_ALLOWED"
+  | "ASSET_NOT_ALLOWED"
+  | "PRICE_ABOVE_CAP"
+  | "PAYTO_CHANGED"
+  | "PAYTO_MISMATCH"
+  | "SNAPSHOT_STALE"
+  | "INSUFFICIENT_HISTORY";
+
+export interface PreSignAccept {
+  scheme?: string;
+  network?: string;
+  asset?: string;
+  amount?: string | number;
+  maxAmountRequired?: string | number;
+  payTo?: string;
+  recipient?: string;
+}
+
+export interface PreSignChallenge {
+  accepts?: PreSignAccept[];
+  x402Version?: number | string;
+}
+
+export interface PreSignPolicy {
+  /** Optional maximum atomic USDC amount the buyer accepts. */
+  maxAmountAtomic?: string | number;
+  /** Optional pinned recipient address. */
+  pinnedPayTo?: string;
+  /** paymentTermsDrift.status from a Valid8 precheck or routing row. */
+  driftStatus?: string | null;
+  /** True when the Valid8 snapshot is older than the buyer's freshness policy. */
+  snapshotStale?: boolean;
+}
+
+export interface PreSignEvaluation {
+  decision: PreSignDecision;
+  reasonCodes: PreSignReasonCode[];
+  matched: PreSignAccept | null;
+}
+
+function sameAddress(a: string | null | undefined, b: string | null | undefined): boolean {
+  return Boolean(a && b && a.trim().toLowerCase() === b.trim().toLowerCase());
+}
+
+function amountOf(accept: PreSignAccept): bigint | null {
+  const raw = accept.amount ?? accept.maxAmountRequired;
+  if (raw == null) return null;
+  try {
+    return BigInt(String(raw).trim());
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Evaluate one decoded x402 challenge before signing.
+ * Returns allow, deny, or require_approval (allow_with_approval when only
+ * advisories apply) with stable reason codes.
+ */
+export function evaluatePreSignChallenge(
+  challenge: PreSignChallenge | null | undefined,
+  policy: PreSignPolicy = {}
+): PreSignEvaluation {
+  const accepts = Array.isArray(challenge?.accepts) ? challenge?.accepts ?? [] : [];
+  const reasonCodes: PreSignReasonCode[] = [];
+  if (accepts.length === 0) {
+    return { decision: "deny", reasonCodes: ["NETWORK_NOT_ALLOWED"], matched: null };
+  }
+
+  let chosen: PreSignAccept | null = null;
+  for (const accept of accepts) {
+    if (!accept || typeof accept !== "object") continue;
+    if (String(accept.network ?? "") !== BASE_CHAIN) continue;
+    if (String(accept.asset ?? "").toLowerCase() !== BASE_USDC) continue;
+    chosen = accept;
+    break;
+  }
+  if (!chosen) {
+    const hasBaseNetwork = accepts.some((accept) => String(accept?.network ?? "") === BASE_CHAIN);
+    if (!hasBaseNetwork) reasonCodes.push("NETWORK_NOT_ALLOWED");
+    else reasonCodes.push("ASSET_NOT_ALLOWED");
+    return { decision: "deny", reasonCodes, matched: null };
+  }
+
+  const payTo = chosen.payTo ?? chosen.recipient ?? null;
+  const amount = amountOf(chosen);
+  let deny = false;
+  let advisory = false;
+
+  if (policy.maxAmountAtomic != null) {
+    try {
+      const cap = BigInt(String(policy.maxAmountAtomic).trim());
+      if (amount == null || amount > cap) {
+        reasonCodes.push("PRICE_ABOVE_CAP");
+        deny = true;
+      }
+    } catch {
+      // Ignore an unparseable buyer cap.
+    }
+  }
+
+  if (policy.pinnedPayTo && !sameAddress(payTo, policy.pinnedPayTo)) {
+    reasonCodes.push("PAYTO_MISMATCH");
+    deny = true;
+  }
+
+  const driftStatus = policy.driftStatus ?? null;
+  if (driftStatus === "payto_changed") {
+    reasonCodes.push("PAYTO_CHANGED");
+    deny = true;
+  } else if (driftStatus === "insufficient_history" || driftStatus === "unknown") {
+    reasonCodes.push("INSUFFICIENT_HISTORY");
+    advisory = true;
+  }
+
+  if (policy.snapshotStale) {
+    reasonCodes.push("SNAPSHOT_STALE");
+    advisory = true;
+  }
+
+  if (deny) return { decision: "deny", reasonCodes, matched: chosen };
+  if (advisory) return { decision: "require_approval", reasonCodes, matched: chosen };
+  return { decision: "allow", reasonCodes, matched: chosen };
+}
