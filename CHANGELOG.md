@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added `verifyReceiptFirstV2WithDns(input, options)`: runs `verifyReceiptFirstV2`, then checks a `BOUND` receipt's `payToProof` against the seller's `_x402-payto` DNS records (x402 `#4524`). Returns `PAYTO_FAILED` when DNS lists other addresses, or when the receipt says `verified` and DNS doesn't. A failed or slow lookup is reported as `unchecked` and doesn't fail the receipt. Uses `x402-trust-guard`, a new optional peer dependency. `verifyReceiptFirstV2` is unchanged and still makes no network calls.
+
 ## 0.5.3
 
 - Added the normative x402 Mode 1 receipt-first v2 verifier: `verifyReceiptFirstV2`, `decideReceiptFirstV2`, `computeReceiptFirstDigest`, `computeReceiptFirstTermsHash`, `computePolicyVersion`, `canonicalizeJcs`, `publicSuffixOwner`, and `rfc7638Thumbprint`, plus structured result codes and typed inputs.

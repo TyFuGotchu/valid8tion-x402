@@ -233,6 +233,14 @@ export {
   type ReceiptFirstV2VerificationResult,
 } from "./receipt-first-v2.js";
 export {
+  verifyReceiptFirstV2WithDns,
+  type PayToProofDnsCheck,
+  type PayToProofDnsLookup,
+  type PayToProofDnsOptions,
+  type PayToProofDnsOutcome,
+  type ReceiptFirstV2DnsVerificationResult,
+} from "./payto-proof.js";
+export {
   FACILITATOR_HEADER,
   createSettlementTelemetryQueue,
   signFacilitatorHeader,
