@@ -88,9 +88,18 @@ export async function verifyReceiptFirstV2WithDns(
   return { ...offline, payToProofDns };
 }
 
-async function loadPayoutProof(): Promise<typeof import("x402-trust-guard/payout-proof")> {
+interface PayoutProofModule {
+  checkPayTo(
+    urlOrHost: string,
+    payTo: string,
+    opts?: { network?: string; fresh?: boolean; fetch?: typeof fetch; doh?: string }
+  ): Promise<PayToProofDnsLookup>;
+}
+
+async function loadPayoutProof(): Promise<PayoutProofModule> {
   try {
-    return await import("x402-trust-guard/payout-proof");
+    const specifier = "x402-trust-guard/payout-proof";
+    return (await import(specifier)) as PayoutProofModule;
   } catch (cause) {
     throw new Error("verifyReceiptFirstV2WithDns needs x402-trust-guard: npm install x402-trust-guard", { cause });
   }
