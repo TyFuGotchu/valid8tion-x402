@@ -306,6 +306,22 @@ export {
   type WithValid8GuardConfig,
 } from "./guard.js";
 export {
+  DEFAULT_QUORUM_BASE_URL,
+  QUORUM_VOTE_WEIGHTING,
+  QUORUM_VERSION,
+  computeQuorumArtifactHash,
+  fetchQuorumBundle,
+  verifyQuorumBundle,
+  type SignersDocOrWitnesses,
+  type Valid8QuorumBundle,
+  type Valid8QuorumRejectedSignature,
+  type Valid8QuorumSignature,
+  type Valid8WitnessRecord,
+  type Valid8WitnessStatus,
+  type VerifyQuorumBundleOptions,
+  type VerifyQuorumResult,
+} from "./quorum.js";
+export {
   DEFAULT_CAIP2_ASSET,
   DEFAULT_CAIP2_NETWORK,
   NATIVE_CAIP2_ASSET,

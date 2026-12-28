@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0
+
+- Added `verifyQuorumBundle(bundle, signersDocOrWitnesses, options?)` for offline verification of `valid8.quorum.v1` multi-witness bundles. It verifies the RFC 8785 JCS artifact hash, resolves witness public keys strictly from the supplied active witness registry, deduplicates by witness ID and public key, and returns `{ valid, quorumMet, validSignaturesCount, requiredThreshold, verifiedWitnessIds, rejectedSignatures, artifactHash, decisionId, error? }`.
+- Added `fetchQuorumBundle(decisionId, baseUrl?, fetchImpl?)` for the public zero-auth quorum bundle endpoint (`https://quicksilveralgo.com/api/network/quorum/{decisionId}`), plus `computeQuorumArtifactHash`, `QUORUM_VERSION`, `QUORUM_VOTE_WEIGHTING`, and `DEFAULT_QUORUM_BASE_URL`.
+- Documented the multi-witness quorum model: one active eligible witness casts one equal cryptographic vote. Holding `$VLD8` on Base is a non-custodial admission gate (250 Genesis Witness floor; 1,000 / 5,000 / 10,000+ tiers). A balance never changes verdict or quorum weight.
+- Covers the universal liability architecture: Ed25519 `valid8.liability.v1` artifacts verified with `verifyLiabilityArtifact`, `withValid8Guard` shadow and enforce middleware, the standalone ERC-7579 `Valid8UniversalHook`, the Gnosis Safe `Valid8SafeGuard`, and CAIP-2 helpers `parseCaip2Network` and `validateIntentTarget`.
+- Mode 1 receipt-first conformance remains at 81/81 vectors pinned to `babyblueviper1/invinoveritas` commit `0e150b912b7bdfe7c47b142d7235dd9ddd62bed9` (`vectors.json` 69 cases, `buyer_list.json` 12 cases). Existing exports and verification flows remain compatible.
+
 ## 0.6.0
 
 - Added `verifyLiabilityArtifact(artifact, options?)` for offline verification of `valid8.liability.v1` Ed25519 artifacts using RFC 8785 JCS canonical JSON. It accepts a supplied JWKS or fetches `https://valid8tion.xyz/.well-known/jwks.json`, covers `ALLOW`, `HOLD`, and `DENY` decisions on any CAIP-2 network and asset, and returns `{ valid, signatureValid, expired, decision, reasonCodes, intent, evidenceDigest, keyId, error? }`.

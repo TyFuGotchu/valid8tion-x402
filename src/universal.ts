@@ -1,5 +1,5 @@
 /**
- * Universal CAIP-2 and multi-asset helpers for the 0.6.0 SDK.
+ * Universal CAIP-2 and multi-asset helpers for the 0.7.0 SDK.
  * Mirrors the Phase 1 server validation rules in src/lib/valid8/caip.ts.
  */
 

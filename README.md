@@ -4,6 +4,36 @@
 
 Drop-in x402 pre-payment circuit breaker, Spend Guard, async Rail Risk telemetry, and co-signed Valid8tion delivery receipts across EVM and Solana networks.
 
+## 0.7.0: multi-witness quorum verification and universal liability enforcement
+
+### Verify a `valid8.quorum.v1` witness bundle offline
+
+`verifyQuorumBundle(bundle, signersDocOrWitnesses, options?)` verifies a multi-witness quorum bundle with RFC 8785 JCS canonicalization and Ed25519 signatures. Witness public keys are resolved strictly from the supplied active witness registry (for example the `witnessQuorum` section of `https://quicksilveralgo.com/.well-known/valid8-signers.json`). Caller-supplied keys are never trusted. Duplicate witness IDs and duplicate public keys are rejected. One active witness casts one equal cryptographic vote, and a balance never changes weight.
+
+```ts
+import { fetchQuorumBundle, verifyQuorumBundle } from "valid8tion-x402";
+
+const bundle = await fetchQuorumBundle("v8liab_..."); // public zero-auth lookup
+const signers = await (await fetch("https://quicksilveralgo.com/.well-known/valid8-signers.json")).json();
+const check = verifyQuorumBundle(bundle, signers, { minThreshold: bundle.threshold });
+if (!check.quorumMet) {
+  // check.error: invalid_bundle | unsupported_version | invalid_artifact |
+  // artifact_hash_mismatch | quorum_not_met
+  throw new Error(check.error ?? "quorum_not_met");
+}
+console.log(check.verifiedWitnessIds, check.validSignaturesCount, check.requiredThreshold);
+```
+
+`fetchQuorumBundle(decisionId, baseUrl?, fetchImpl?)` reads `https://quicksilveralgo.com/api/network/quorum/{decisionId}` and throws `quorum_bundle_unavailable:<status>` on a non-200 response. Public witness endpoints: `GET /api/network/witnesses`, `GET/POST /api/network/witness/register`, `GET/POST /api/network/witness/cosign`, and `GET /api/network/quorum/{decisionId}`.
+
+### Universal liability artifacts, onchain guards, and SDK enforcement
+
+- `verifyLiabilityArtifact(artifact, options?)` verifies `valid8.liability.v1` Ed25519 artifacts for `ALLOW`, `HOLD`, and `DENY` decisions on any CAIP-2 network and asset.
+- `withValid8Guard(fetchFn, config)` enforces the same decision before a paid request in `shadow` or `enforce` mode, including optional `onchainPass` EIP-712 `ClearancePass` signing.
+- `examples/universal-erc7579-hook/` provides `Valid8UniversalHook` for ERC-7579 smart accounts across any ERC-20 or native transfer in single and batch executions.
+- `examples/safe-guard/` provides `Valid8SafeGuard` for Gnosis Safe treasury guards.
+- Mode 1 receipt-first conformance remains at 81/81 vectors pinned to `0e150b9`.
+
 ## 0.6.0: liability artifact verification, shadow/enforce guard, and universal helpers
 
 ### Verify liability artifacts offline
