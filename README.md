@@ -2,11 +2,93 @@
 
 [![Valid8 MCP connector](https://glama.ai/mcp/connectors/io.github.TyFuGotchu/valid8/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.TyFuGotchu/valid8)
 
-Drop-in x402 pre-payment circuit breaker, Spend Guard, async Rail Risk telemetry, and co-signed Valid8tion delivery receipts for Base.
+Drop-in x402 pre-payment circuit breaker, Spend Guard, async Rail Risk telemetry, and co-signed Valid8tion delivery receipts across EVM and Solana networks.
+
+## 0.6.0: liability artifact verification, shadow/enforce guard, and universal helpers
+
+### Verify liability artifacts offline
+
+`verifyLiabilityArtifact(artifact, options?)` checks a `valid8.liability.v1` Ed25519 artifact against supplied JWKS or `https://valid8tion.xyz/.well-known/jwks.json`. It verifies RFC 8785 JCS canonical JSON for `ALLOW`, `HOLD`, and `DENY` decisions on any CAIP-2 network and asset. A tampered field returns `valid: false` with `error: "invalid_signature"`.
+
+```ts
+import { verifyLiabilityArtifact } from "valid8tion-x402";
+
+const check = await verifyLiabilityArtifact(result.liabilityArtifact, {
+  jwks, // optional; omitted fetches https://valid8tion.xyz/.well-known/jwks.json
+});
+if (!check.valid) {
+  // check.error: invalid_shape | invalid_signature | expired | key_not_found | jwks_unavailable
+  throw new Error(check.error);
+}
+console.log(check.decision, check.reasonCodes, check.intent, check.evidenceDigest, check.keyId);
+```
+
+Screening uses the public `not_detected` / `match_detected` / `stale_unavailable` vocabulary. Reason codes report policy decisions such as `host_match`, `payto_bound`, and `not_detected`.
+
+### Shadow and enforce guard
+
+`withValid8Guard(fetchFn, config)` wraps an existing fetch implementation. It forwards the payment intent to `POST /api/x402/authorize-intent` with `X-Valid8-Key` when `apiKey` is set, and forwards an optional `onchainPass` request.
+
+- `mode: "shadow"`: the underlying request never waits for Valid8 and is never blocked by `DENY`, `HOLD`, or a timeout. `onDecision(result)` receives the full `liabilityArtifact`, or a `UNAVAILABLE` result on a timeout or error.
+- `mode: "enforce"`: `ALLOW` runs the underlying request. `DENY` and `HOLD` return a synthetic `403` response with `x-valid8-decision` before the underlying request runs. Timeouts and endpoint failures follow `onUnavailable: "block" | "allow"`; the default is `"block"` and returns `503`.
+
+```ts
+import { withValid8Guard } from "valid8tion-x402";
+
+const guardedFetch = withValid8Guard(fetch, {
+  mode: "enforce", // or "shadow"
+  apiKey: process.env.VALID8_API_KEY, // v8_live_ key: zero per-call fees across networks
+  expectedHost: "api.seller.example",
+  payTo: "0xB303c98412fDE07780D574BFcbB8Be650745D8c7",
+  network: "eip155:8453", // any CAIP-2 network; defaults to Base
+  asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+  maxAmount: "5000",
+  onUnavailable: "block",
+  onDecision: (result) => {
+    console.log(result.decision, result.liabilityArtifact?.artifactId, result.liabilityArtifact?.reasonCodes);
+  },
+  onchainPass: {
+    enabled: true,
+    verifyingContract: "0x...hookOrGuardAddress",
+    account: "0x...smartAccountOrSafe",
+    nonce: "42",
+  },
+});
+
+const response = await guardedFetch("https://api.seller.example/paid", { method: "POST", body });
+```
+
+For per-request terms, pass `terms: (input, init) => ({ expectedHost, resource, payTo, network, asset, maxAmount })` instead of the flat fields.
+
+### Universal CAIP-2 helpers
+
+```ts
+import { parseCaip2Network, validateIntentTarget } from "valid8tion-x402";
+
+parseCaip2Network("eip155:42161"); // { family: "evm", chainId: 42161, ... }
+parseCaip2Network("solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"); // { family: "solana", chainId: null, ... }
+parseCaip2Network("bad"); // null
+
+const check = validateIntentTarget({
+  network: "eip155:8453",
+  payTo: "0xB303c98412fDE07780D574BFcbB8Be650745D8c7",
+  asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+});
+// { ok, network, payTo, asset, errors }
+```
+
+`validateIntentTarget` keeps the Phase 1 defaults: `eip155:8453` and Base USDC when both are omitted, and `asset` is required on other networks.
+
+### Onchain guard examples
+
+- `examples/universal-erc7579-hook/`: ERC-7579 `IHook` for ZeroDev Kernel, Rhinestone, Safe7579, and Biconomy Nexus. It guards any ERC-20 `transfer`, `transferFrom`, and `approve`, plus native transfers, in single and batch executions.
+- `examples/safe-guard/`: Gnosis Safe `BaseGuard` for treasury multisigs. It guards native and ERC-20 transfers and rejects unallowlisted `DELEGATECALL`.
+
+Both examples verify the Phase 1 EIP-712 `ClearancePass`: domain `name: "Valid8KernelHook"`, `version: "1"`, `chainId: block.chainid`, `verifyingContract: <guard address>`, and struct `ClearancePass(address smartAccount,address target,address token,uint256 maxAmount,uint64 validUntil,bytes32 nonce)`.
 
 ## 0.5.4: x402 receipt-first v2 conformance verifier
 
-`verifyReceiptFirstV2(input)` implements the frozen x402 `#4932` Mode 1 receipt-first rules: strict RFC 8785 JCS, mandatory explicit `alg`, Ed25519 over the raw 32-byte receipt digest with issuer JWKS lookup, content-addressed `intentBinding.policyVersion` (`sha256:<hex>`), `payToProof` outcomes, Public Suffix List owner isolation with the default `*` rule, and the buyer `acceptedKeys` allowlist evaluated last. Missing, null, or empty `authorization.validBefore` values return `AUTHORIZATION_OUTLIVES_RECEIPT`; non-integer values return `EXPIRED`; non-finite numbers in the receipt or accepted terms return `NOT_CANONICAL` between `WRONG_MODE` and `NONCE_NOT_RECEIPT_DIGEST`. The package vendors the pinned 64+12 fixtures for suite commit `71082efc59223b80c6652c10093f2ba1468fb88d` and passes 76/76 cases. The ZeroDev Kernel ERC-7579 hook example is in `examples/zerodev-kernel-hook/`.
+`verifyReceiptFirstV2(input)` implements the frozen x402 `#4932` Mode 1 receipt-first rules: strict RFC 8785 JCS, mandatory explicit `alg`, Ed25519 over the raw 32-byte receipt digest with issuer JWKS lookup, content-addressed `intentBinding.policyVersion` (`sha256:<hex>`), `payToProof` outcomes, Public Suffix List owner isolation with the default `*` rule, and the buyer `acceptedKeys` allowlist evaluated last. JCS rejects non-finite numbers, numbers with an absolute value at or above `2^53`, and unpaired UTF-16 surrogates; object keys sort by UTF-16 code units and valid non-ASCII keys are allowed. Missing, null, or empty `authorization.validBefore` values return `AUTHORIZATION_OUTLIVES_RECEIPT`; non-integer values return `EXPIRED`; non-canonical receipt or accepted terms return `NOT_CANONICAL` between `WRONG_MODE` and `NONCE_NOT_RECEIPT_DIGEST`. The package vendors the pinned 69+12 fixtures for suite commit `0e150b912b7bdfe7c47b142d7235dd9ddd62bed9` and passes 81/81 cases. The ZeroDev Kernel ERC-7579 hook example is in `examples/zerodev-kernel-hook/`.
 
 ```ts
 import { verifyReceiptFirstV2 } from "valid8tion-x402";

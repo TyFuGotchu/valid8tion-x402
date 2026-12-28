@@ -282,3 +282,38 @@ export {
   type PreSignPolicy,
   type PreSignEvaluation,
 } from "./pre-sign.js";
+export {
+  DEFAULT_LIABILITY_JWKS_URL,
+  LIABILITY_SCHEMA_VERSION,
+  verifyLiabilityArtifact,
+  type LiabilityArtifact,
+  type LiabilityArtifactVerification,
+  type LiabilityGuardDecision,
+  type LiabilityIntent,
+  type LiabilityJwk,
+  type LiabilityJwks,
+  type VerifyLiabilityArtifactOptions,
+} from "./liability.js";
+export {
+  withValid8Guard,
+  type Valid8GuardDecision,
+  type Valid8GuardDecisionResult,
+  type Valid8GuardMode,
+  type Valid8GuardOnchainPassRequest,
+  type Valid8GuardOnUnavailable,
+  type Valid8GuardTerms,
+  type Valid8GuardFetch,
+  type WithValid8GuardConfig,
+} from "./guard.js";
+export {
+  DEFAULT_CAIP2_ASSET,
+  DEFAULT_CAIP2_NETWORK,
+  NATIVE_CAIP2_ASSET,
+  evmTokenAddress,
+  parseCaip2Network,
+  validateIntentTarget,
+  type Caip2Family,
+  type Caip2Network,
+  type IntentTargetInput,
+  type IntentTargetValidation,
+} from "./universal.js";

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0
+
+- Added `verifyLiabilityArtifact(artifact, options?)` for offline verification of `valid8.liability.v1` Ed25519 artifacts using RFC 8785 JCS canonical JSON. It accepts a supplied JWKS or fetches `https://valid8tion.xyz/.well-known/jwks.json`, covers `ALLOW`, `HOLD`, and `DENY` decisions on any CAIP-2 network and asset, and returns `{ valid, signatureValid, expired, decision, reasonCodes, intent, evidenceDigest, keyId, error? }`.
+- Added `withValid8Guard(fetchFn, config)` for Facilitators, Routers, and Agent runtimes. Shadow mode runs Valid8 non-blocking, calls `onDecision(result)` with the full `liabilityArtifact`, and never blocks or fails the underlying request. Enforce mode blocks `DENY` and `HOLD` before the underlying request runs, follows `onUnavailable: "block" | "allow"` on timeouts or errors, sends `X-Valid8-Key` for `v8_live_` keys, and forwards optional `onchainPass` requests.
+- Added universal CAIP-2 and multi-asset helpers `parseCaip2Network`, `validateIntentTarget`, and `evmTokenAddress`, consistent with the Phase 1 server validation rules.
+- Added standalone onchain examples: `examples/universal-erc7579-hook/` for any ERC-20 or native transfer through ERC-7579 single and batch executions, and `examples/safe-guard/` for Gnosis Safe treasury guards with an explicit delegatecall allowlist. Both verify the Phase 1 EIP-712 `ClearancePass` domain and struct.
+- Upgraded Mode 1 receipt-first conformance to 81/81 vectors pinned to `babyblueviper1/invinoveritas` commit `0e150b912b7bdfe7c47b142d7235dd9ddd62bed9` (`vectors.json` 69 cases, SHA-256 `47d59a04af66994c1e67450006f8c880b895c9770ad5e83c84fd885483346a41`; `buyer_list.json` 12 cases, SHA-256 `fc33a78a82adab436aef992344607e2dbaf1a44a4c8d5422f99adc794ed97792`). JCS rejects non-finite numbers, numbers with an absolute value at or above `2^53`, and unpaired UTF-16 surrogates; object keys sort by UTF-16 code units and valid non-ASCII keys are allowed. Existing receipt-first v2 exports and optional `verifyReceiptFirstV2WithDns` remain in place.
+
 ## 0.5.4
 
 - Added optional DNS `payToProof` verification with `verifyReceiptFirstV2WithDns` (exported from the package root with matching `.d.ts` types), backed by the optional `x402-trust-guard` peer dependency. Offline verification stays network-free, and a DNS lookup that errors or runs long is reported as `unchecked` without changing the receipt verdict.

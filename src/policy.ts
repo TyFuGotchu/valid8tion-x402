@@ -26,7 +26,7 @@ export interface PolicyVeaResponse {
   signature: string;
 }
 
-/** Caller-supplied VEA provider, for example a hosted Valid8 issuance service. */
+/** Caller-supplied VEA provider, for example the internal free Valid8 issuance step. */
 export interface Valid8PolicyProvider {
   requestVea(input: PolicyVeaRequest): Promise<PolicyVeaResponse>;
   verifyVea(input: PolicyVeaRequest & PolicyVeaResponse): Promise<{ valid: boolean; reason?: string }>;

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { getAddress, hashTypedData, type Address, type Hex } from "viem";
-import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
+import { privateKeyToAccount } from "viem/accounts";
 import {
   LEGACY_V1_DELIVERY_RECEIPT_DOMAIN,
   LEGACY_V1_DELIVERY_RECEIPT_PRIMARY_TYPE,
@@ -12,7 +12,6 @@ import {
   Valid8CircuitBreakerError,
   createReceiptNonce,
   createValid8Fetch,
-  deliveryReceiptTypedData,
   encodeReceiptEnvelope,
   hashBody,
   hashDeliveryReceipt,
@@ -33,9 +32,10 @@ import {
   type LegacyV1DeliveryReceipt,
   type Valid8Warning,
 } from "./index";
+import * as appReceipt from "../../../src/lib/valid8/delivery-receipt";
 
-const BUYER = privateKeyToAccount(generatePrivateKey());
-const SELLER = privateKeyToAccount(generatePrivateKey());
+const BUYER = privateKeyToAccount("0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d");
+const SELLER = privateKeyToAccount("0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a");
 const ASSET = getAddress("0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913");
 const TX_HASH = `0x${"ab".repeat(32)}` as Hex;
 const AGENT_ID = 42;
@@ -186,9 +186,24 @@ describe("valid8tion-x402 v2 typed data", () => {
     expect(RECEIPT_V2_TYPES.Valid8tionDeliveryReceipt).toHaveLength(14);
   });
 
+  it("matches the app constants for v2 and legacy v1", () => {
+    expect(RECEIPT_V2_DOMAIN).toEqual(appReceipt.RECEIPT_V2_DOMAIN);
+    expect(RECEIPT_V2_PRIMARY_TYPE).toBe(appReceipt.RECEIPT_V2_PRIMARY_TYPE);
+    expect(RECEIPT_V2_TYPES).toEqual(appReceipt.RECEIPT_V2_TYPES);
+    expect(LEGACY_V1_DELIVERY_RECEIPT_DOMAIN).toEqual(
+      appReceipt.LEGACY_V1_DELIVERY_RECEIPT_DOMAIN
+    );
+    expect(LEGACY_V1_DELIVERY_RECEIPT_PRIMARY_TYPE).toBe(
+      appReceipt.LEGACY_V1_DELIVERY_RECEIPT_PRIMARY_TYPE
+    );
+    expect(LEGACY_V1_DELIVERY_RECEIPT_TYPES).toEqual(
+      appReceipt.LEGACY_V1_DELIVERY_RECEIPT_TYPES
+    );
+  });
+
   it("round-trips an EOA-signed v2 receipt and detects changed fields", async () => {
     const signed = await signedV2();
-    const buyerSig = await BUYER.signTypedData(deliveryReceiptTypedData(signed.receipt) as never);
+    const buyerSig = await BUYER.signTypedData(appReceipt.deliveryReceiptTypedData(signed.receipt) as never);
     const receipt = parseDeliveryReceipt(serializeDeliveryReceipt(signed.receipt));
     expect(await verifyBuyerSignature(receipt, buyerSig)).toEqual({ valid: true, reason: null });
     expect(await verifySellerSignature(receipt, signed.sellerSig)).toEqual({ valid: true, reason: null });
@@ -201,7 +216,11 @@ describe("valid8tion-x402 v2 typed data", () => {
     expect(await isBuyerSignatureValid(receipt, buyerSig)).toBe(true);
     expect(await isSellerSignatureValid(receipt, signed.sellerSig)).toBe(true);
     expect(await isDeliveryReceiptValid(receipt, buyerSig, signed.sellerSig)).toBe(true);
-    expect(hashDeliveryReceipt(receipt)).toBe(hashTypedData(deliveryReceiptTypedData(signed.receipt) as never));
+    expect(hashDeliveryReceipt(receipt)).toBe(hashTypedData(appReceipt.deliveryReceiptTypedData(signed.receipt) as never));
+    expect(await appReceipt.verifySellerSignature(receipt, signed.sellerSig)).toEqual({
+      valid: true,
+      reason: null,
+    });
 
     const changedAmount = parseDeliveryReceipt({
       ...serializeDeliveryReceipt(signed.receipt),
@@ -219,7 +238,7 @@ describe("valid8tion-x402 v2 typed data", () => {
 
   it("rejects expired receipts and future issuedAt timestamps", async () => {
     const expired = await signedV2({ issuedAt: NOW - 7200n, expiresAt: NOW - 3600n });
-    const buyerSig = await BUYER.signTypedData(deliveryReceiptTypedData(expired.receipt) as never);
+    const buyerSig = await BUYER.signTypedData(appReceipt.deliveryReceiptTypedData(expired.receipt) as never);
     expect(validateReceiptTimeWindow(expired.receipt, NOW)).toEqual({
       valid: false,
       reason: "RECEIPT_EXPIRED",
@@ -233,7 +252,7 @@ describe("valid8tion-x402 v2 typed data", () => {
     ).toMatchObject({ valid: false, buyerValid: false, sellerValid: false, reason: "RECEIPT_EXPIRED" });
 
     const future = await signedV2({ issuedAt: NOW + 3600n, expiresAt: NOW + 7200n });
-    const futureSig = await BUYER.signTypedData(deliveryReceiptTypedData(future.receipt) as never);
+    const futureSig = await BUYER.signTypedData(appReceipt.deliveryReceiptTypedData(future.receipt) as never);
     expect(validateReceiptTimeWindow(future.receipt, NOW)).toEqual({
       valid: false,
       reason: "RECEIPT_ISSUED_IN_FUTURE",

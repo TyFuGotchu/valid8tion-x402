@@ -153,25 +153,46 @@ export class JcsCanonicalizationError extends Error {
   }
 }
 
+function hasUnpairedSurrogate(value: string): boolean {
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = index + 1 < value.length ? value.charCodeAt(index + 1) : 0;
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        index += 1;
+        continue;
+      }
+      return true;
+    }
+    if (code >= 0xdc00 && code <= 0xdfff) return true;
+  }
+  return false;
+}
+
+function stringToJcs(value: string): string {
+  if (hasUnpairedSurrogate(value)) {
+    throw new JcsCanonicalizationError("Unpaired UTF-16 surrogate in JSON string.");
+  }
+  return JSON.stringify(value);
+}
+
 function numberToJcs(value: number): string {
   if (!Number.isFinite(value)) throw new JcsCanonicalizationError("Non-finite JSON number.");
   if (value === 0) return "0";
-  if (Number.isInteger(value)) {
-    if (!Number.isSafeInteger(value) || Math.abs(value) > 2 ** 53) {
-      throw new JcsCanonicalizationError("integer too large for JCS");
-    }
-    return String(value);
+  if (Math.abs(value) >= 2 ** 53) {
+    throw new JcsCanonicalizationError("integer too large for JCS");
   }
+  if (Number.isInteger(value)) return String(value);
   return JSON.stringify(value);
 }
 
 function writeJcs(value: unknown, seen: Set<object>): string {
   if (value === null) return "null";
-  if (typeof value === "string") return JSON.stringify(value);
+  if (typeof value === "string") return stringToJcs(value);
   if (typeof value === "boolean") return value ? "true" : "false";
   if (typeof value === "number") return numberToJcs(value);
   if (typeof value === "bigint") {
-    if (value > 2n ** 53n || value < -(2n ** 53n)) {
+    if (value >= 2n ** 53n || value <= -(2n ** 53n)) {
       throw new JcsCanonicalizationError("integer too large for JCS");
     }
     return value.toString();
@@ -191,14 +212,17 @@ function writeJcs(value: unknown, seen: Set<object>): string {
     const record = value as Record<string, unknown>;
     const keys = Object.keys(record);
     for (const key of keys) {
-      if (!/^[\x00-\x7f]*$/.test(key)) throw new JcsCanonicalizationError("non-ASCII key");
+      if (hasUnpairedSurrogate(key)) {
+        throw new JcsCanonicalizationError("Unpaired UTF-16 surrogate in JSON string.");
+      }
     }
-    keys.sort();
+    // RFC 8785 orders object keys by UTF-16 code units, the same order as JS `<` and `>`.
+    keys.sort((left, right) => (left < right ? -1 : left > right ? 1 : 0));
     const fields: string[] = [];
     for (const key of keys) {
       const entry = record[key];
       if (entry === undefined) throw new JcsCanonicalizationError("Undefined object member.");
-      fields.push(`${JSON.stringify(key)}:${writeJcs(entry, seen)}`);
+      fields.push(`${stringToJcs(key)}:${writeJcs(entry, seen)}`);
     }
     return `{${fields.join(",")}}`;
   } finally {
@@ -206,7 +230,7 @@ function writeJcs(value: unknown, seen: Set<object>): string {
   }
 }
 
-/** Strict RFC 8785 JCS canonicalization. ASCII keys only; integers beyond 2^53 are refused. */
+/** Strict RFC 8785 JCS canonicalization. Rejects non-finite and unsafe numbers and unpaired UTF-16 surrogates; sorts keys by UTF-16 code units. */
 export function canonicalizeJcs(value: unknown): string {
   return writeJcs(value, new Set());
 }
