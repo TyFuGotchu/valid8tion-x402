@@ -120,7 +120,7 @@ export type DeliveryReceipt = DeliveryReceiptV2;
 export type DeliveryReceiptV1 = LegacyV1DeliveryReceipt;
 export type AnyDeliveryReceipt = DeliveryReceiptV2 | LegacyV1DeliveryReceipt;
 
-/** JSON-safe receipt shape. Big integer fields are decimal strings. */
+/** JSON-compatible receipt shape. Big integer fields are decimal strings. */
 export interface DeliveryReceiptV2Json {
   agentId: string;
   payer: Address;
@@ -380,7 +380,7 @@ export function parseDeliveryReceipt(raw: unknown): AnyDeliveryReceipt {
   return hasV2Shape(record) ? parseDeliveryReceiptV2(record) : parseLegacyV1DeliveryReceipt(record);
 }
 
-/** JSON-safe receipt with canonical checksum addresses and decimal strings. */
+/** JSON-compatible receipt with canonical checksum addresses and decimal strings. */
 export function serializeDeliveryReceipt(receipt: AnyDeliveryReceipt): DeliveryReceiptJson {
   if (isDeliveryReceiptV2(receipt)) {
     return {

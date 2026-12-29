@@ -97,7 +97,7 @@ export interface PrecheckGateOptions {
   policyObject?: unknown;
   /** Alias for policyObject. */
   policy?: unknown;
-  /** Optional policy resolver. Throwing it aborts with GATE_ERROR. */
+  /** Optional policy resolver. A throw or rejection reports POLICY_UNAVAILABLE. */
   resolvePolicy?: (
     context: PrecheckHookContext
   ) => unknown | Promise<unknown>;
@@ -107,7 +107,7 @@ export interface PrecheckGateOptions {
   now?: () => number;
   /** Alias for now. */
   clock?: () => number;
-  /** Pre-settlement allowance when the clock is before receipt.checkedAt. Defaults to 60 seconds. */
+  /** Explicit opt-in pre-settlement allowance in seconds when the clock is before receipt.checkedAt. Defaults to 0 (no allowance). */
   clockSkewSeconds?: number;
   /** Authoritative requested URL, or a resolver. */
   requestedUrl?:
@@ -146,7 +146,51 @@ export type PrecheckExtensionValidationResult =
       extensionKey: typeof PRECHECK_EXTENSION_KEY;
     };
 
-const DEFAULT_CLOCK_SKEW_SECONDS = 60;
+const PRECHECK_GATE_OPTION_KEYS = [
+  "mode",
+  "jwks",
+  "policyObject",
+  "policy",
+  "resolvePolicy",
+  "publicSuffixes",
+  "acceptedKeys",
+  "now",
+  "clock",
+  "clockSkewSeconds",
+  "requestedUrl",
+  "getRequestedUrl",
+  "expectedUrl",
+  "onDecision",
+] as const;
+
+interface OptionSnapshot {
+  values: Record<string, unknown>;
+  error: string | null;
+}
+
+/** Read each known option once, safely. A throwing getter, proxy trap or revoked proxy is a config error. */
+function snapshotOptions(options: unknown): OptionSnapshot {
+  const values: Record<string, unknown> = {};
+  if (options === undefined) return { values, error: null };
+  let recordOk = false;
+  try {
+    recordOk = Boolean(options) && typeof options === "object" && !Array.isArray(options);
+  } catch {
+    recordOk = false;
+  }
+  if (!recordOk) return { values, error: "options must be an object" };
+  let error: string | null = null;
+  for (const key of PRECHECK_GATE_OPTION_KEYS) {
+    try {
+      if (Object.prototype.hasOwnProperty.call(options, key)) {
+        values[key] = (options as Record<string, unknown>)[key];
+      }
+    } catch {
+      if (error === null) error = "options could not be read";
+    }
+  }
+  return { values, error };
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -168,21 +212,19 @@ function isFiniteInteger(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && Number.isInteger(value);
 }
 
-/** Own precheck extension value from an x402 extensions object, or null. */
+/** Own precheck extension value from an x402 extensions object, or null. Never throws. */
 export function getPrecheckExtension(extensions: unknown): unknown {
-  const value = own(extensions, PRECHECK_EXTENSION_KEY);
-  return value === undefined ? null : value;
+  try {
+    const value = own(extensions, PRECHECK_EXTENSION_KEY);
+    return value === undefined ? null : value;
+  } catch {
+    return null;
+  }
 }
 
-/**
- * Read a precheck receipt from either supported extension shape:
- * - envelope: `extensions.precheck.info.receipt`
- * - bare:     `extensions.precheck.receipt`
- * A bare receipt object is also accepted at `extensions.precheck` itself.
- * A declaration without a receipt returns null.
- */
-export function extractPrecheckReceipt(extensions: unknown): unknown {
-  const precheck = getPrecheckExtension(extensions);
+function extractPrecheckReceiptStrict(extensions: unknown): unknown {
+  const precheckValue = own(extensions, PRECHECK_EXTENSION_KEY);
+  const precheck = precheckValue === undefined ? null : precheckValue;
   if (!isRecord(precheck)) return null;
   const info = own(precheck, "info");
   if (isRecord(info)) {
@@ -203,6 +245,21 @@ export function extractPrecheckReceipt(extensions: unknown): unknown {
 }
 
 /**
+ * Read a precheck receipt from either supported extension shape:
+ * - envelope: `extensions.precheck.info.receipt`
+ * - bare:     `extensions.precheck.receipt`
+ * A bare receipt object is also accepted at `extensions.precheck` itself.
+ * A declaration without a receipt returns null. Never throws.
+ */
+export function extractPrecheckReceipt(extensions: unknown): unknown {
+  try {
+    return extractPrecheckReceiptStrict(extensions);
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Shape check for the precheck extension on a PaymentRequired / PaymentPayload pair.
  * Both the envelope and bare receipt shapes pass. An echoed declaration without a
  * receipt fails closed. This helper does not verify the receipt signature; use the gate
@@ -217,7 +274,7 @@ export function validateExtensions(
     if (!isRecord(extensions) || !hasOwn(extensions, PRECHECK_EXTENSION_KEY)) {
       return { valid: true };
     }
-    const receipt = extractPrecheckReceipt(extensions);
+    const receipt = extractPrecheckReceiptStrict(extensions);
     if (receipt === null || receipt === undefined) {
       return {
         valid: false,
@@ -477,7 +534,7 @@ async function extractContext(
 
   let extensions = own(payloadRecord, "extensions");
   if (!isRecord(extensions)) extensions = own(root, "extensions");
-  const receipt = extractPrecheckReceipt(extensions);
+  const receipt = extractPrecheckReceiptStrict(extensions);
   if (receipt === null || receipt === undefined) {
     return { ok: false, code: "MISSING_RECEIPT" };
   }
@@ -561,16 +618,23 @@ function makeDecision(
  * report in shadow mode).
  */
 export function createPrecheckGate(options: PrecheckGateOptions = {}): PrecheckGate {
-  const safeOptions = isRecord(options) ? options : {};
-  const configError = configErrorFor(options);
+  const snapshot = snapshotOptions(options);
+  const safeOptions: Record<string, unknown> = snapshot.values;
+  let configError: string | null = snapshot.error;
+  if (configError === null) {
+    try {
+      configError = configErrorFor(safeOptions);
+    } catch {
+      configError = "options could not be read";
+    }
+  }
   const mode: PrecheckGateMode = safeOptions.mode === "shadow" ? "shadow" : "enforce";
-  const clockSkew = Math.max(
-    0,
+  const clockSkew =
     typeof safeOptions.clockSkewSeconds === "number" &&
-      Number.isFinite(safeOptions.clockSkewSeconds)
+    Number.isFinite(safeOptions.clockSkewSeconds) &&
+    safeOptions.clockSkewSeconds >= 0
       ? safeOptions.clockSkewSeconds
-      : DEFAULT_CLOCK_SKEW_SECONDS
-  );
+      : 0;
 
   function notify(decision: PrecheckGateDecision): void {
     try {
@@ -598,7 +662,7 @@ export function createPrecheckGate(options: PrecheckGateOptions = {}): PrecheckG
       const phaseValue = own(contextRecord, "phase");
       fallbackPhase = typeof phaseValue === "string" ? phaseValue : null;
 
-      const extracted = await extractContext(contextRecord, safeOptions);
+      const extracted = await extractContext(contextRecord, safeOptions as PrecheckGateOptions);
       if (!extracted.ok) {
         const decision = makeDecision(mode, extracted.code, {
           hook: hookName,
@@ -643,12 +707,30 @@ export function createPrecheckGate(options: PrecheckGateOptions = {}): PrecheckG
       }
 
       let policyObject: unknown;
+      let policyResolverFailed = false;
       if (hasOwn(safeOptions, "policyObject")) policyObject = safeOptions.policyObject;
       else if (hasOwn(safeOptions, "policy")) policyObject = safeOptions.policy;
       else if (typeof safeOptions.resolvePolicy === "function") {
-        policyObject = await safeOptions.resolvePolicy(contextRecord);
+        try {
+          policyObject = await (
+            safeOptions.resolvePolicy as (
+              context: PrecheckHookContext
+            ) => unknown | Promise<unknown>
+          )(contextRecord);
+        } catch {
+          policyResolverFailed = true;
+          policyObject = null;
+        }
       } else {
         policyObject = null;
+      }
+      if (policyResolverFailed) {
+        const decision = makeDecision(mode, "POLICY_UNAVAILABLE", {
+          hook: hookName,
+          phase: facts.phase,
+        });
+        notify(decision);
+        return decision;
       }
       if (typeof policyObject === "function") {
         policyObject = await (policyObject as (context: PrecheckHookContext) => unknown)(
@@ -753,16 +835,22 @@ export function attachPrecheckGate<T extends PrecheckGateServerLike>(
   options: PrecheckGateOptions = {}
 ): T & { precheckGate: PrecheckGate } {
   const gate = createPrecheckGate(options);
-  if (server && typeof server.onBeforeVerify === "function") {
-    server.onBeforeVerify(gate.onBeforeVerify);
+  try {
+    const verifyHook = server ? (server as PrecheckGateServerLike).onBeforeVerify : undefined;
+    if (typeof verifyHook === "function") verifyHook.call(server, gate.onBeforeVerify);
+  } catch {
+    // A throwing proxy or getter on the server must not throw from attach.
   }
-  if (server && typeof server.onBeforeSettle === "function") {
-    server.onBeforeSettle(gate.onBeforeSettle);
+  try {
+    const settleHook = server ? (server as PrecheckGateServerLike).onBeforeSettle : undefined;
+    if (typeof settleHook === "function") settleHook.call(server, gate.onBeforeSettle);
+  } catch {
+    // A throwing proxy or getter on the server must not throw from attach.
   }
   try {
     Object.assign(server as object, { precheckGate: gate });
   } catch {
-    // A frozen server still gets the hooks registered through its methods.
+    // A frozen or proxy server still gets any hooks registered through its methods.
   }
   return server as T & { precheckGate: PrecheckGate };
 }

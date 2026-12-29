@@ -299,11 +299,205 @@ describe("x402 receipt-first v2 conformance (suite 0436243, 87 + 12 + 6 Mode 1)"
     }
   });
 
-  it("pins src/receipt-first-v2.ts after Phase 1 so later phases do not edit the verifier", () => {
+  it("pins src/receipt-first-v2.ts after the 0.8.1 context changes", () => {
     const raw = readFileSync(new URL("./receipt-first-v2.ts", import.meta.url));
     expect(createHash("sha256").update(raw).digest("hex")).toBe(
-      "24e36f7d57c9cb887d1345aa29432a5a7e6c751caa71e3ce72d8153b994f155a"
+      "c13e76703b9041e681f97d4648b7e81ddaf085af7dc011d50143d80bf2cadfb5"
     );
+  });
+
+  it("accepts equivalent JSON timestamp spellings and rejects a fractional timestamp", () => {
+    const rawFile = readFileSync(
+      new URL("../test-fixtures/receipt-first/vectors.json", import.meta.url),
+      "utf8"
+    );
+    const marker = '"name": "bound"';
+    const markerIndex = rawFile.indexOf(marker);
+    expect(markerIndex).toBeGreaterThan(0);
+    const start = rawFile.lastIndexOf("{", markerIndex);
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+    let end = start;
+    for (let index = start; index < rawFile.length; index += 1) {
+      const char = rawFile[index];
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (char === "\\") escaped = true;
+        else if (char === '"') inString = false;
+        continue;
+      }
+      if (char === '"') inString = true;
+      else if (char === "{") depth += 1;
+      else if (char === "}") {
+        depth -= 1;
+        if (depth === 0) {
+          end = index + 1;
+          break;
+        }
+      }
+    }
+    const rawBound = rawFile.slice(start, end);
+    const variants: Array<[string, string[]]> = [
+      ["checkedAt", ["1798300000.0", "1798300000.00", "1.798300000e9"]],
+      ["expiry", ["1798300300.0", "1798300300.00", "1.798300300e9"]],
+    ];
+    for (const [field, literals] of variants) {
+      const pattern = new RegExp(`"${field}":\\s*\\d+`);
+      expect(pattern.test(rawBound), field).toBe(true);
+      for (const literal of literals) {
+        const modified = rawBound.replace(pattern, `"${field}": ${literal}`);
+        const parsed = JSON.parse(modified) as unknown as ReceiptFirstV2VerificationInput;
+        expect(verifyReceiptFirstV2(parsed).result, `${field}=${literal}`).toBe("BOUND");
+      }
+      const fractional = field === "checkedAt" ? "1798300000.5" : "1798300300.5";
+      const modifiedFractional = rawBound.replace(pattern, `"${field}": ${fractional}`);
+      const parsedFractional = JSON.parse(
+        modifiedFractional
+      ) as unknown as ReceiptFirstV2VerificationInput;
+      expect(verifyReceiptFirstV2(parsedFractional).result, `${field}=${fractional}`).toBe(
+        "MISSING_FIELD"
+      );
+    }
+  });
+
+  it("returns MISSING_FIELD for every malformed settledAt and keeps an integral settledAt", () => {
+    const base = vectors.find((testCase) => testCase.expect === "BOUND");
+    expect(base).toBeDefined();
+    expect(verifyReceiptFirstV2(structuredClone(base!)).result).toBe("BOUND");
+    const invalid: unknown[] = [
+      "soon",
+      undefined,
+      null,
+      1798300060.5,
+      "1798300060",
+      [1798300060],
+      true,
+      {},
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+    ];
+    for (const settledAt of invalid) {
+      const testCase = structuredClone(base!) as unknown as Record<string, unknown>;
+      if (settledAt === undefined) delete testCase.settledAt;
+      else testCase.settledAt = settledAt;
+      const result = verifyReceiptFirstV2(testCase as unknown as ReceiptFirstV2VerificationInput);
+      expect(result.result, `settledAt=${String(settledAt)}`).toBe("MISSING_FIELD");
+      expect(result.ok).toBe(false);
+      expect(result.bound).toBe(false);
+    }
+    const fractionalLiteral = structuredClone(base!) as unknown as Record<string, unknown>;
+    fractionalLiteral.settledAt = 1798300060.0;
+    expect(
+      verifyReceiptFirstV2(fractionalLiteral as unknown as ReceiptFirstV2VerificationInput).result
+    ).toBe("BOUND");
+  });
+
+  it("returns MISSING_FIELD for each absent context key and keeps present-null results", () => {
+    const base = vectors.find((testCase) => testCase.expect === "BOUND");
+    expect(base).toBeDefined();
+    for (const key of [
+      "accepted",
+      "authorization",
+      "requestedUrl",
+      "jwks",
+      "policyObject",
+      "publicSuffixes",
+    ]) {
+      const testCase = structuredClone(base!) as unknown as Record<string, unknown>;
+      delete testCase[key];
+      expect(
+        verifyReceiptFirstV2(testCase as unknown as ReceiptFirstV2VerificationInput).result,
+        `missing ${key}`
+      ).toBe("MISSING_FIELD");
+      const undefinedCase = structuredClone(base!) as unknown as Record<string, unknown>;
+      undefinedCase[key] = undefined;
+      expect(
+        verifyReceiptFirstV2(undefinedCase as unknown as ReceiptFirstV2VerificationInput).result,
+        `${key}=undefined`
+      ).toBe("MISSING_FIELD");
+    }
+    const nullPolicy = structuredClone(base!) as unknown as Record<string, unknown>;
+    nullPolicy.policyObject = null;
+    expect(
+      verifyReceiptFirstV2(nullPolicy as unknown as ReceiptFirstV2VerificationInput).result
+    ).toBe("POLICY_UNAVAILABLE");
+    const nullJwks = structuredClone(base!) as unknown as Record<string, unknown>;
+    nullJwks.jwks = null;
+    expect(
+      verifyReceiptFirstV2(nullJwks as unknown as ReceiptFirstV2VerificationInput).result
+    ).toBe("KEY_NOT_PUBLISHED");
+    const nullUrl = structuredClone(base!) as unknown as Record<string, unknown>;
+    nullUrl.requestedUrl = null;
+    expect(verifyReceiptFirstV2(nullUrl as unknown as ReceiptFirstV2VerificationInput).result).toBe(
+      "RESOURCE_MISMATCH"
+    );
+    const nullAccepted = structuredClone(base!) as unknown as Record<string, unknown>;
+    nullAccepted.accepted = null;
+    expect(
+      verifyReceiptFirstV2(nullAccepted as unknown as ReceiptFirstV2VerificationInput).result
+    ).toBe("MISSING_FIELD");
+    const nullAuthorization = structuredClone(base!) as unknown as Record<string, unknown>;
+    nullAuthorization.authorization = null;
+    expect(
+      verifyReceiptFirstV2(nullAuthorization as unknown as ReceiptFirstV2VerificationInput).result
+    ).toBe("MISSING_FIELD");
+    const nullSuffixes = structuredClone(base!) as unknown as Record<string, unknown>;
+    nullSuffixes.publicSuffixes = null;
+    expect(
+      verifyReceiptFirstV2(nullSuffixes as unknown as ReceiptFirstV2VerificationInput).result
+    ).toBe("BOUND");
+  });
+
+  it("maps policy values: non-JSON string and other objects mismatch, pretty parsed object binds, null unavailable", () => {
+    const base = vectors.find((testCase) => testCase.expect === "BOUND");
+    expect(base).toBeDefined();
+    const withPolicy = (policyObject: unknown) => {
+      const testCase = structuredClone(base!) as unknown as Record<string, unknown>;
+      testCase.policyObject = policyObject;
+      return verifyReceiptFirstV2(testCase as unknown as ReceiptFirstV2VerificationInput).result;
+    };
+    expect(withPolicy("{not json")).toBe("POLICY_MISMATCH");
+    expect(withPolicy({ rotated: true })).toBe("POLICY_MISMATCH");
+    expect(withPolicy(null)).toBe("POLICY_UNAVAILABLE");
+    const prettyParsed = JSON.parse(JSON.stringify(base!.policyObject, null, 2)) as unknown;
+    expect(withPolicy(prettyParsed)).toBe("BOUND");
+  });
+
+  it("never throws on throwing proxies, revoked proxies and throwing getters", () => {
+    const throwing = new Proxy(
+      {},
+      {
+        get() {
+          throw new Error("boom");
+        },
+        has() {
+          throw new Error("boom");
+        },
+        getOwnPropertyDescriptor() {
+          throw new Error("boom");
+        },
+        ownKeys() {
+          throw new Error("boom");
+        },
+      }
+    );
+    const revoked = Proxy.revocable({}, {});
+    revoked.revoke();
+    const getter = {} as Record<string, unknown>;
+    Object.defineProperty(getter, "receipt", {
+      get() {
+        throw new Error("boom");
+      },
+    });
+    for (const input of [throwing, revoked.proxy, getter, null, undefined]) {
+      let result: ReturnType<typeof verifyReceiptFirstV2> | undefined;
+      expect(() => {
+        result = verifyReceiptFirstV2(input as unknown as ReceiptFirstV2VerificationInput);
+      }).not.toThrow();
+      expect(result).toBeDefined();
+      expect(RECEIPT_FIRST_V2_RESULT_CODES as readonly string[]).toContain(result!.result);
+    }
   });
 
   it("exports policy digest and RFC 7638 thumbprint helpers", () => {

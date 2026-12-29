@@ -540,7 +540,7 @@ describe("receipt-first v2 origin, algorithm, digest, authorization and order pr
 
     const badSettled = freshCase();
     badSettled.settledAt = "abc";
-    expectCode(resign(badSettled), "OUTSIDE_RECEIPT_WINDOW");
+    expectCode(resign(badSettled), "MISSING_FIELD");
   });
 
   it("keeps JCS rules for -0, decimals, control characters, key order and shared references", () => {

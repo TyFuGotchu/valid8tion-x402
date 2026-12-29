@@ -140,17 +140,9 @@ describe("precheck gate Phase 2", () => {
     expect(proposed).toHaveLength(6);
     expect(all).toHaveLength(105);
 
-    // Every suite case that differs from the gate result is listed here with its reason.
-    // settled_before_check is the only case whose suite settledAt is before receipt.checkedAt.
-    // The gate applies the pre-settlement rule: a clock up to 60 seconds before checkedAt is
-    // allowed, so this case is BOUND through the gate instead of OUTSIDE_RECEIPT_WINDOW.
-    const expectedExceptions: Record<string, { suiteExpect: string; gateExpect: string; reason: string }> = {
-      settled_before_check: {
-        suiteExpect: "OUTSIDE_RECEIPT_WINDOW",
-        gateExpect: "BOUND",
-        reason: "clock is 1 second before checkedAt, inside the pre-settlement allowance",
-      },
-    };
+    // 0.8.1: the default gate clock has no allowance, so all 105 suite cases match the
+    // gate result through the default options. settled_before_check is OUTSIDE_RECEIPT_WINDOW.
+    const expectedExceptions: Record<string, { suiteExpect: string; gateExpect: string; reason: string }> = {};
 
     const seen = new Set<string>();
     const failures: string[] = [];
@@ -236,6 +228,11 @@ describe("precheck gate Phase 2", () => {
         publicSuffixes: fixture.publicSuffixes,
         now: () => gateConfig.now,
         requestedUrl: gateConfig.requestedUrl,
+        // The frozen vector clock_slightly_before_checkedAt_allowed (unchanged file and hash)
+        // encodes the old 60-second default. Run that vector with the explicit opt-in option.
+        ...(testCase.name === "clock_slightly_before_checkedAt_allowed"
+          ? { clockSkewSeconds: 60 }
+          : {}),
         ...(Object.prototype.hasOwnProperty.call(gateConfig, "acceptedKeys")
           ? { acceptedKeys: gateConfig.acceptedKeys }
           : {}),
@@ -406,11 +403,19 @@ describe("precheck gate Phase 2", () => {
         now: () => Number(receiptOf(context).expiry) + 1,
       });
     }
-    // Clock slightly before checkedAt is allowed by the pre-settlement rule.
+    // Default clock has no allowance: a clock before checkedAt is OUTSIDE_RECEIPT_WINDOW.
+    {
+      const context = baseContext();
+      await expectBlocked(context, "OUTSIDE_RECEIPT_WINDOW", {
+        now: () => Number(receiptOf(context).checkedAt) - 1,
+      });
+    }
+    // clockSkewSeconds is an explicit opt-in legacy allowance.
     {
       const context = baseContext();
       const result = await runHook(context, {
         now: () => Number(receiptOf(context).checkedAt) - 1,
+        clockSkewSeconds: 60,
       });
       expect(result.decision?.code).toBe("BOUND");
     }
@@ -418,6 +423,10 @@ describe("precheck gate Phase 2", () => {
       const context = baseContext();
       await expectBlocked(context, "OUTSIDE_RECEIPT_WINDOW", {
         now: () => Number(receiptOf(context).checkedAt) - 61,
+      });
+      await expectBlocked(context, "OUTSIDE_RECEIPT_WINDOW", {
+        now: () => Number(receiptOf(context).checkedAt) - 61,
+        clockSkewSeconds: 60,
       });
     }
     {
@@ -816,6 +825,309 @@ describe("precheck gate Phase 2", () => {
     expect(PRECHECK_GATE_REASONS).toContain("GATE_ERROR");
   });
 
+  it("round 4: settled_before_check through the gate is OUTSIDE_RECEIPT_WINDOW by default", async () => {
+    const testCase = loadCases("vectors.json").find(
+      (entry) => entry.name === "settled_before_check"
+    );
+    expect(testCase).toBeDefined();
+    expect(testCase!.expect).toBe("OUTSIDE_RECEIPT_WINDOW");
+    const accepted = testCase!.accepted as AnyRecord;
+    const context = {
+      paymentPayload: {
+        x402Version: 2,
+        accepted,
+        payload: { authorization: testCase!.authorization },
+        resource: { url: testCase!.requestedUrl },
+        extensions: { precheck: { info: { receipt: testCase!.receipt } } },
+      },
+      requirements: accepted,
+      declaredExtensions: {},
+      transportContext: {},
+    };
+    const baseOptions: PrecheckGateOptions = {
+      mode: "enforce",
+      jwks: testCase!.jwks,
+      policyObject: testCase!.policyObject,
+      publicSuffixes: testCase!.publicSuffixes,
+      now: () => Number(testCase!.settledAt),
+      requestedUrl: testCase!.requestedUrl,
+    };
+    let decision: PrecheckGateDecision | null = null;
+    const gate = createPrecheckGate({
+      ...baseOptions,
+      onDecision: (value) => {
+        decision = value;
+      },
+    });
+    const hookResult = await gate.onBeforeVerify(context);
+    expect(decision).toMatchObject({
+      code: "OUTSIDE_RECEIPT_WINDOW",
+      allowed: false,
+      blocked: true,
+    });
+    expect(hookResult).toMatchObject({
+      abort: true,
+      reason: "OUTSIDE_RECEIPT_WINDOW",
+    });
+
+    let optInDecision: PrecheckGateDecision | null = null;
+    const optInGate = createPrecheckGate({
+      ...baseOptions,
+      clockSkewSeconds: 60,
+      onDecision: (value) => {
+        optInDecision = value;
+      },
+    });
+    expect(await optInGate.onBeforeVerify(context)).toBeUndefined();
+    expect(optInDecision?.code).toBe("BOUND");
+  });
+
+  it("round 4: gate resolvePolicy maps throw, reject, null, non-JSON string and pretty parsed object", async () => {
+    const optionsWithoutPolicy = (): PrecheckGateOptions => {
+      const { policyObject: _policyObject, ...rest } = gateOptions();
+      return rest;
+    };
+    const runRaw = async (options: PrecheckGateOptions) => {
+      let decision: PrecheckGateDecision | null = null;
+      const gate = createPrecheckGate({
+        ...options,
+        onDecision: (value) => {
+          decision = value;
+        },
+      });
+      const hookResult = await gate.onBeforeVerify(baseContext());
+      return { hookResult, decision };
+    };
+
+    for (const mode of ["enforce", "shadow"] as const) {
+      const resolvers: Array<() => unknown> = [
+        () => {
+          throw new Error("transport failure");
+        },
+        async () => {
+          throw new Error("transport failure");
+        },
+      ];
+      for (const resolvePolicy of resolvers) {
+        const { hookResult, decision } = await runRaw({
+          ...optionsWithoutPolicy(),
+          mode,
+          resolvePolicy: resolvePolicy as NonNullable<PrecheckGateOptions["resolvePolicy"]>,
+        });
+        expect(decision).toMatchObject({
+          mode,
+          code: "POLICY_UNAVAILABLE",
+          reason: "POLICY_UNAVAILABLE",
+          allowed: mode === "shadow",
+          blocked: mode === "enforce",
+        });
+        if (mode === "shadow") {
+          expect(hookResult).toBeUndefined();
+        } else {
+          expect(hookResult).toMatchObject({ abort: true, reason: "POLICY_UNAVAILABLE" });
+        }
+      }
+    }
+
+    const nullResult = await runRaw({
+      ...optionsWithoutPolicy(),
+      resolvePolicy: () => null,
+    });
+    expect(nullResult.decision).toMatchObject({
+      code: "POLICY_UNAVAILABLE",
+      allowed: false,
+      blocked: true,
+    });
+
+    const nonJsonResult = await runRaw({
+      ...optionsWithoutPolicy(),
+      resolvePolicy: () => "{not json",
+    });
+    expect(nonJsonResult.decision).toMatchObject({
+      code: "POLICY_MISMATCH",
+      allowed: false,
+      blocked: true,
+    });
+
+    const prettyParsed = JSON.parse(JSON.stringify(fixture.policyObject, null, 2)) as unknown;
+    const prettyResult = await runRaw({
+      ...optionsWithoutPolicy(),
+      resolvePolicy: () => prettyParsed,
+    });
+    expect(prettyResult.decision).toMatchObject({
+      code: "BOUND",
+      allowed: true,
+      blocked: false,
+    });
+    expect(prettyResult.hookResult).toBeUndefined();
+  });
+
+  it("round 4: gate entry points never throw on throwing proxies, revoked proxies and throwing getters", async () => {
+    const throwingProxy = <T extends object>(target: T): T =>
+      new Proxy(target, {
+        get() {
+          throw new Error("boom");
+        },
+        has() {
+          throw new Error("boom");
+        },
+        getOwnPropertyDescriptor() {
+          throw new Error("boom");
+        },
+        ownKeys() {
+          throw new Error("boom");
+        },
+      });
+    const revokedProxy = (): object => {
+      const revocable = Proxy.revocable({}, {});
+      revocable.revoke();
+      return revocable.proxy;
+    };
+    const getterOptions = (mode: "enforce" | "shadow"): PrecheckGateOptions => {
+      const options = gateOptions({ mode });
+      Object.defineProperty(options, "now", {
+        get() {
+          throw new Error("boom");
+        },
+        enumerable: true,
+        configurable: true,
+      });
+      return options;
+    };
+
+    for (const options of [
+      throwingProxy({}),
+      throwingProxy({ mode: "shadow" }),
+      revokedProxy(),
+      getterOptions("enforce"),
+      getterOptions("shadow"),
+      null,
+      5,
+      [],
+    ]) {
+      let gate: ReturnType<typeof createPrecheckGate> | undefined;
+      expect(() => {
+        gate = createPrecheckGate(options as PrecheckGateOptions);
+      }).not.toThrow();
+      expect(gate).toBeDefined();
+      const decision = await gate!.check(baseContext());
+      expect(decision.code).toBe("GATE_ERROR");
+      if (decision.mode === "shadow") {
+        expect(decision.allowed).toBe(true);
+        expect(decision.blocked).toBe(false);
+        expect(await gate!.onBeforeVerify(baseContext())).toBeUndefined();
+      } else {
+        expect(decision.allowed).toBe(false);
+        expect(await gate!.onBeforeVerify(baseContext())).toMatchObject({
+          abort: true,
+          reason: "GATE_ERROR",
+        });
+      }
+    }
+
+    const extensionProxy = baseContext();
+    extensionProxy.paymentPayload.extensions = throwingProxy({ precheck: { receipt: receiptOf(baseContext()) } });
+    const getterContext = {
+      get paymentPayload(): unknown {
+        throw new Error("boom");
+      },
+    };
+    const badContexts = [
+      throwingProxy(baseContext()),
+      revokedProxy(),
+      getterContext,
+      extensionProxy,
+    ];
+    for (const mode of ["enforce", "shadow"] as const) {
+      const gate = createPrecheckGate(gateOptions({ mode }));
+      for (const context of badContexts) {
+        let decision: PrecheckGateDecision | undefined;
+        let hookResult: unknown;
+        let threw = false;
+        try {
+          decision = await gate.check(context as AnyRecord);
+          hookResult = await gate.onBeforeVerify(context as AnyRecord);
+        } catch {
+          threw = true;
+        }
+        expect(threw, `gate threw in ${mode}`).toBe(false);
+        expect(decision?.code, `gate code in ${mode}`).toBe("GATE_ERROR");
+        expect(decision?.allowed, `gate allowed in ${mode}`).toBe(mode === "shadow");
+        if (mode === "shadow") expect(hookResult).toBeUndefined();
+        else expect(hookResult).toMatchObject({ abort: true, reason: "GATE_ERROR" });
+      }
+    }
+
+    const normalServer = {
+      onBeforeVerify(hook: unknown) {
+        void hook;
+        return this;
+      },
+      onBeforeSettle(hook: unknown) {
+        void hook;
+        return this;
+      },
+    };
+    for (const server of [
+      throwingProxy({ onBeforeVerify(): void {}, onBeforeSettle(): void {} }),
+      revokedProxy(),
+    ]) {
+      expect(() => {
+        attachPrecheckGate(server as unknown as typeof normalServer, gateOptions());
+      }).not.toThrow();
+    }
+    expect(() => {
+      attachPrecheckGate(normalServer, throwingProxy({}) as PrecheckGateOptions);
+    }).not.toThrow();
+    expect(() => {
+      attachPrecheckGate(normalServer, revokedProxy() as PrecheckGateOptions);
+    }).not.toThrow();
+
+    const receipt = receiptOf(baseContext());
+    const badExtensions: unknown[] = [
+      throwingProxy({}),
+      revokedProxy(),
+      { precheck: throwingProxy({ info: { receipt } }) },
+      {
+        get precheck(): unknown {
+          throw new Error("boom");
+        },
+      },
+    ];
+    for (const extensions of badExtensions) {
+      let extracted: unknown;
+      expect(() => extractPrecheckReceipt(extensions)).not.toThrow();
+      expect(() => {
+        extracted = extractPrecheckReceipt(extensions);
+      }).not.toThrow();
+      expect(extracted).toBeNull();
+      expect(() => getPrecheckExtension(extensions)).not.toThrow();
+    }
+    for (const index of [0, 1, 3]) {
+      expect(getPrecheckExtension(badExtensions[index])).toBeNull();
+    }
+    const badPayloads: unknown[] = [
+      throwingProxy({}),
+      revokedProxy(),
+      {
+        get extensions(): unknown {
+          throw new Error("boom");
+        },
+      },
+      { extensions: throwingProxy({}) },
+    ];
+    for (const payload of badPayloads) {
+      let validation: unknown;
+      expect(() => {
+        validation = validateExtensions({}, payload);
+      }).not.toThrow();
+      expect(validation).toMatchObject({
+        valid: false,
+        extensionKey: "precheck",
+      });
+    }
+  });
+
   it("D. seeded fuzz: 3500 mutations, no throw, shadow always allows, enforce allows only BOUND", async () => {
     const UNSAFE: unknown[] = [
       null,
@@ -1057,6 +1369,113 @@ describe("precheck gate Phase 2", () => {
         expect(enforce!.allowed, `mutation ${index} matches verifier`).toBe(
           enforce!.verifier.bound
         );
+      }
+    }
+  });
+
+  it("D2. seeded options fuzz: 1000 mutations, zero throws, shadow always allows, enforce allows only BOUND", async () => {
+    const UNSAFE_VALUES: unknown[] = [
+      null,
+      undefined,
+      0,
+      1.5,
+      -1,
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      true,
+      false,
+      "",
+      "bad",
+      [],
+      [1],
+      {},
+      { rotated: true },
+      () => {
+        throw new Error("fuzz resolver failure");
+      },
+    ];
+    const optionKeys = [
+      "jwks",
+      "policyObject",
+      "resolvePolicy",
+      "publicSuffixes",
+      "acceptedKeys",
+      "clockSkewSeconds",
+      "requestedUrl",
+      "expectedUrl",
+      "getRequestedUrl",
+      "now",
+      "clock",
+    ] as const;
+    function mulberry32(seed: number): () => number {
+      let state = seed >>> 0;
+      return () => {
+        state = (state + 0x6d2b79f5) >>> 0;
+        let value = state;
+        value = Math.imul(value ^ (value >>> 15), value | 1);
+        value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+        return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+    const rand = mulberry32(0x081081);
+    const pick = <T,>(list: readonly T[]): T => list[Math.floor(rand() * list.length)];
+
+    const mutations = 1000;
+    for (let index = 0; index < mutations; index += 1) {
+      const base = gateOptions() as AnyRecord;
+      const key = pick(optionKeys);
+      if (key === "resolvePolicy") delete base.policyObject;
+      base[key] = pick(UNSAFE_VALUES);
+
+      let enforceDecision: PrecheckGateDecision | null = null;
+      let shadowDecision: PrecheckGateDecision | null = null;
+      let enforceGate: ReturnType<typeof createPrecheckGate> | undefined;
+      let shadowGate: ReturnType<typeof createPrecheckGate> | undefined;
+      expect(() => {
+        enforceGate = createPrecheckGate({
+          ...base,
+          mode: "enforce",
+          onDecision: (decision) => {
+            enforceDecision = decision;
+          },
+        } as PrecheckGateOptions);
+        shadowGate = createPrecheckGate({
+          ...base,
+          mode: "shadow",
+          onDecision: (decision) => {
+            shadowDecision = decision;
+          },
+        } as PrecheckGateOptions);
+      }, `options mutation ${index} (${key}) threw at construction`).not.toThrow();
+
+      let enforceHook: unknown;
+      let shadowHook: unknown;
+      let threw = false;
+      try {
+        enforceHook = await enforceGate!.onBeforeVerify(baseContext());
+        shadowHook = await shadowGate!.onBeforeVerify(baseContext());
+      } catch {
+        threw = true;
+      }
+      expect(threw, `options mutation ${index} (${key}) threw`).toBe(false);
+      const enforce = enforceDecision as PrecheckGateDecision | null;
+      const shadow = shadowDecision as PrecheckGateDecision | null;
+      expect(enforce, `options mutation ${index} enforce decision`).not.toBeNull();
+      expect(shadow, `options mutation ${index} shadow decision`).not.toBeNull();
+      expect(shadow!.allowed, `options mutation ${index} shadow allowed`).toBe(true);
+      expect(shadow!.blocked, `options mutation ${index} shadow blocked`).toBe(false);
+      expect(shadowHook, `options mutation ${index} shadow hook`).toBeUndefined();
+      expect(enforce!.allowed, `options mutation ${index} enforce allowed`).toBe(
+        enforce!.code === "BOUND"
+      );
+      if (enforce!.allowed) {
+        expect(enforceHook, `options mutation ${index} enforce hook`).toBeUndefined();
+      } else {
+        expect(enforce!.blocked, `options mutation ${index} enforce blocked`).toBe(true);
+        expect(enforceHook, `options mutation ${index} enforce abort`).toMatchObject({
+          abort: true,
+          reason: enforce!.code,
+        });
       }
     }
   });

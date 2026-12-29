@@ -226,7 +226,7 @@ export function parseNonDeliveryProof(raw: NonDeliveryProofInput): NonDeliveryPr
   };
 }
 
-/** JSON-safe proof with checksum addresses and decimal strings. */
+/** JSON-compatible proof with checksum addresses and decimal strings. */
 export function serializeNonDeliveryProof(proof: NonDeliveryProof): NonDeliveryProofJson {
   return {
     agentId: proof.agentId.toString(),

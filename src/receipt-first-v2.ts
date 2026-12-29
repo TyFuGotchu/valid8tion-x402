@@ -4,8 +4,8 @@ import { isIP } from "node:net";
 /**
  * Normative x402 Mode 1 (receipt-first EIP-3009 nonce) receipt verifier.
  * Implements the frozen x402 #4932 receipt-first text, the section 3 and result-code
- * changes in x402 PR #4953, and the buyer allowlist. Tracks conformance suite
- * commit 04362439795421d05427385d180f68133335126b.
+ * changes in x402 PR #4953, the round-4 verification-context wording, and the buyer
+ * allowlist. Tracks conformance suite commit 04362439795421d05427385d180f68133335126b.
  */
 
 export const RECEIPT_FIRST_V2_VERSION = "1" as const;
@@ -128,10 +128,11 @@ export interface ReceiptFirstV2VerificationInput {
   accepted: ReceiptFirstV2AcceptedTerms | Record<string, unknown>;
   authorization: ReceiptFirstV2Authorization | Record<string, unknown>;
   requestedUrl: string;
-  settledAt: number | string;
   jwks: ReceiptFirstV2Jwks | null;
   policyObject: unknown | null;
   publicSuffixes: string[];
+  /** After settlement this must be a JSON number with no fractional part. */
+  settledAt: number;
   /** Buyer's RFC 7638 SHA-256 JWK thumbprint allowlist. Absent/null means the check does not apply. */
   acceptedKeys?: string[] | null;
 }
@@ -297,6 +298,46 @@ function absent(value: unknown): boolean {
 /** A JSON integer is a number with no fraction (non-finite numbers pass here and fail JCS as NOT_CANONICAL). */
 function whole(value: unknown): value is number {
   return typeof value === "number" && (Number.isInteger(value) || !Number.isFinite(value));
+}
+
+/** A parsed JSON number with no fractional part; non-finite values are not JSON numbers. */
+function finiteWhole(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && Number.isInteger(value);
+}
+
+const RECEIPT_FIRST_V2_CONTEXT_KEYS = [
+  "accepted",
+  "authorization",
+  "requestedUrl",
+  "jwks",
+  "policyObject",
+  "publicSuffixes",
+] as const;
+
+interface ContextEntry {
+  present: boolean;
+  value: unknown;
+}
+
+function readContextEntry(input: unknown, key: string): ContextEntry {
+  if (!isRecord(input)) return { present: false, value: undefined };
+  if (!Object.prototype.hasOwnProperty.call(input, key)) {
+    return { present: false, value: undefined };
+  }
+  const value = (input as Record<string, unknown>)[key];
+  return { present: value !== undefined, value };
+}
+
+/** Required context keys are judged on presence, not truthiness; present null stays present. */
+function hasMissingContext(input: unknown): boolean {
+  for (const key of RECEIPT_FIRST_V2_CONTEXT_KEYS) {
+    if (!readContextEntry(input, key).present) return true;
+  }
+  const settled = readContextEntry(input, "settledAt");
+  if (!settled.present || settled.value === null || !finiteWhole(settled.value)) {
+    return true;
+  }
+  return false;
 }
 
 /** Lowercase string or integer text. null for every non-scalar or non-integer value. */
@@ -467,19 +508,31 @@ function makeResult(
 export function verifyReceiptFirstV2(
   input: ReceiptFirstV2VerificationInput
 ): ReceiptFirstV2VerificationResult {
-  const receiptRaw = input?.receipt;
-  const issuer =
-    isRecord(receiptRaw) && typeof receiptRaw.issuer === "string" ? receiptRaw.issuer : null;
-  if (!isRecord(receiptRaw)) return makeResult("MISSING_FIELD", issuer, null);
+  let issuer: string | null = null;
+  try {
+    const receiptRaw = readContextEntry(input, "receipt").value;
+    if (isRecord(receiptRaw) && typeof receiptRaw.issuer === "string") {
+      issuer = receiptRaw.issuer;
+    }
+    // The context rule runs before the result-code table: missing keys and malformed
+    // settledAt both report MISSING_FIELD.
+    if (hasMissingContext(input)) return makeResult("MISSING_FIELD", issuer, null);
+    if (!isRecord(receiptRaw)) return makeResult("MISSING_FIELD", issuer, null);
 
-  const r = receiptRaw as Record<string, unknown>;
-  const accepted = input.accepted;
-  const authorization = input.authorization;
-  if (!isRecord(accepted) || !isRecord(authorization)) {
-    return makeResult("MISSING_FIELD", issuer, null);
-  }
+    const r = receiptRaw as Record<string, unknown>;
+    const accepted = readContextEntry(input, "accepted").value;
+    const authorization = readContextEntry(input, "authorization").value;
+    const requestedUrl = readContextEntry(input, "requestedUrl").value;
+    const jwks = readContextEntry(input, "jwks").value;
+    const policyObject = readContextEntry(input, "policyObject").value;
+    const publicSuffixes = readContextEntry(input, "publicSuffixes").value;
+    const settledAt = readContextEntry(input, "settledAt").value as number;
+    const acceptedKeysEntry = readContextEntry(input, "acceptedKeys");
+    if (!isRecord(accepted) || !isRecord(authorization)) {
+      return makeResult("MISSING_FIELD", issuer, null);
+    }
 
-  if (
+    if (
     Object.prototype.hasOwnProperty.call(r, "nonce") ||
     Object.prototype.hasOwnProperty.call(r, "authorizationHash")
   ) {
@@ -528,7 +581,7 @@ export function verifyReceiptFirstV2(
     return makeResult("WRONG_ALGORITHM", issuer, null);
   }
 
-  const key = findIssuerKey(input.jwks, r.keyId);
+  const key = findIssuerKey(jwks as ReceiptFirstV2Jwks | null, r.keyId);
   if (!key) return makeResult("KEY_NOT_PUBLISHED", issuer, null);
   if (
     typeof r.signature !== "string" ||
@@ -544,13 +597,14 @@ export function verifyReceiptFirstV2(
   if (r.termsHash !== termsHash) {
     return makeResult("TERMS_MISMATCH", issuer, key.thumbprint);
   }
-  if (r.resource !== input.requestedUrl) {
+  if (r.resource !== requestedUrl) {
     return makeResult("RESOURCE_MISMATCH", issuer, key.thumbprint);
   }
 
   const issuerHost = hostOfUrl(String(r.issuer));
-  const resourceHost = hostOfUrl(String(input.requestedUrl ?? ""));
-  if (publicSuffixOwner(issuerHost, input.publicSuffixes ?? []) === publicSuffixOwner(resourceHost, input.publicSuffixes ?? [])) {
+  const resourceHost = hostOfUrl(String(requestedUrl ?? ""));
+  const suffixRules = (publicSuffixes ?? []) as readonly string[];
+  if (publicSuffixOwner(issuerHost, suffixRules) === publicSuffixOwner(resourceHost, suffixRules)) {
     return makeResult("ISSUER_IS_SELLER", issuer, key.thumbprint);
   }
 
@@ -578,12 +632,12 @@ export function verifyReceiptFirstV2(
   if (typeof policyVersion !== "string" || !fullMatch(/^sha256:[0-9a-f]{64}$/, policyVersion)) {
     return makeResult("POLICY_NOT_PINNED", issuer, key.thumbprint);
   }
-  if (input.policyObject === null || input.policyObject === undefined) {
+  if (policyObject === null || policyObject === undefined) {
     return makeResult("POLICY_UNAVAILABLE", issuer, key.thumbprint);
   }
   let policyDigest: string;
   try {
-    policyDigest = computePolicyVersion(input.policyObject);
+    policyDigest = computePolicyVersion(policyObject);
   } catch {
     return makeResult("POLICY_MISMATCH", issuer, key.thumbprint);
   }
@@ -597,21 +651,24 @@ export function verifyReceiptFirstV2(
     return makeResult("AUTHORIZATION_OUTLIVES_RECEIPT", issuer, key.thumbprint);
   }
   const checkedAt = Number(r.checkedAt);
-  const settledAt = Number(input.settledAt);
   if (!(checkedAt <= settledAt && settledAt <= expiry)) {
     return makeResult("OUTSIDE_RECEIPT_WINDOW", issuer, key.thumbprint);
   }
 
   // Buyer acceptedKeys allowlist, evaluated last. Absent/null means no list; [] accepts nobody.
-  if (input.acceptedKeys !== undefined && input.acceptedKeys !== null) {
-    if (!Array.isArray(input.acceptedKeys)) {
+  if (acceptedKeysEntry.present && acceptedKeysEntry.value !== null) {
+    if (!Array.isArray(acceptedKeysEntry.value)) {
       return makeResult("ISSUER_NOT_ALLOWED", issuer, key.thumbprint);
     }
-    const listed = key.thumbprint !== null && input.acceptedKeys.includes(key.thumbprint);
+    const listed =
+      key.thumbprint !== null && acceptedKeysEntry.value.includes(key.thumbprint);
     if (!listed) return makeResult("ISSUER_NOT_ALLOWED", issuer, key.thumbprint);
   }
 
-  return makeResult("BOUND", issuer, key.thumbprint);
+    return makeResult("BOUND", issuer, key.thumbprint);
+  } catch {
+    return makeResult("MISSING_FIELD", issuer, null);
+  }
 }
 
 export const decideReceiptFirstV2 = verifyReceiptFirstV2;
