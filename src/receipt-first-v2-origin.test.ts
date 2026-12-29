@@ -525,15 +525,18 @@ describe("receipt-first v2 origin, algorithm, digest, authorization and order pr
     expectBound(resign(numericAmount));
   });
 
-  it("checks authorization lifetime before the receipt window", () => {
+  it("checks authorization lifetime before the receipt window and rejects string timestamps", () => {
     const outlives = freshCase();
     outlives.authorization.validBefore = "1798300301";
-    outlives.receipt.checkedAt = "abc";
     expectCode(resign(outlives), "AUTHORIZATION_OUTLIVES_RECEIPT");
 
-    const badExpiry = freshCase();
-    badExpiry.receipt.expiry = "abc";
-    expectCode(resign(badExpiry), "AUTHORIZATION_OUTLIVES_RECEIPT");
+    const stringCheckedAt = freshCase();
+    stringCheckedAt.receipt.checkedAt = "abc";
+    expectCode(resign(stringCheckedAt), "MISSING_FIELD");
+
+    const stringExpiry = freshCase();
+    stringExpiry.receipt.expiry = "abc";
+    expectCode(resign(stringExpiry), "MISSING_FIELD");
 
     const badSettled = freshCase();
     badSettled.settledAt = "abc";

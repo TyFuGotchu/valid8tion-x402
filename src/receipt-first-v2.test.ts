@@ -22,14 +22,16 @@ function loadCases(file: string): VectorCase[] {
   return (JSON.parse(raw) as { cases: VectorCase[] }).cases;
 }
 
-describe("x402 receipt-first v2 conformance (suite 2935add, 93/93 Mode 1)", () => {
+describe("x402 receipt-first v2 conformance (suite 0436243, 87 + 12 + 6 Mode 1)", () => {
   const vectors = loadCases("vectors.json");
   const buyerList = loadCases("buyer_list.json");
+  const proposed = loadCases("proposed.json");
 
-  it("pins the vendored fixtures to suite commit 2935add86600de31d8b7d6bf069557557cdff085", () => {
+  it("pins the vendored fixtures to suite commit 04362439795421d05427385d180f68133335126b", () => {
     const expected: Record<string, string> = {
-      "vectors.json": "aa951402cd3a0a462e3997e01aa180ad1e24c5ce031d8f8c4288733d1f3fd431",
+      "vectors.json": "b42656c4be6fbd89873c3eacee9a32411614e33f1931a41f826961cb05606016",
       "buyer_list.json": "fc33a78a82adab436aef992344607e2dbaf1a44a4c8d5422f99adc794ed97792",
+      "proposed.json": "e67e6ae526a300b7c66cda7b9091eb89b229a5457fb01e475a46f5fef954f3c3",
     };
     for (const [file, digest] of Object.entries(expected)) {
       const raw = readFileSync(new URL(`../test-fixtures/receipt-first/${file}`, import.meta.url));
@@ -37,7 +39,7 @@ describe("x402 receipt-first v2 conformance (suite 2935add, 93/93 Mode 1)", () =
     }
   });
 
-  it("vectors.json: 81 / 81 PASS", () => {
+  it("vectors.json: 87 / 87 PASS", () => {
     let passed = 0;
     const failures: string[] = [];
     for (const testCase of vectors) {
@@ -53,8 +55,8 @@ describe("x402 receipt-first v2 conformance (suite 2935add, 93/93 Mode 1)", () =
     }
     console.log(`vectors.json: ${passed} / ${vectors.length} PASS`);
     expect(failures).toEqual([]);
-    expect(passed).toBe(81);
-    expect(vectors).toHaveLength(81);
+    expect(passed).toBe(87);
+    expect(vectors).toHaveLength(87);
   });
 
   it("buyer_list.json: 12 / 12 PASS", () => {
@@ -74,7 +76,26 @@ describe("x402 receipt-first v2 conformance (suite 2935add, 93/93 Mode 1)", () =
     expect(failures).toEqual([]);
     expect(passed).toBe(12);
     expect(buyerList).toHaveLength(12);
-    expect(vectors.length + buyerList.length).toBe(93);
+    expect(vectors.length + buyerList.length).toBe(99);
+  });
+
+  it("proposed.json: 6 / 6 PASS", () => {
+    let passed = 0;
+    const failures: string[] = [];
+    for (const testCase of proposed) {
+      const result = verifyReceiptFirstV2(testCase);
+      if (result.result === testCase.expect) {
+        passed += 1;
+      } else {
+        failures.push(`${testCase.name}: expected ${testCase.expect}, got ${result.result}`);
+      }
+      expect(result.ok).toBe(false);
+      expect(result.bound).toBe(false);
+    }
+    expect(failures).toEqual([]);
+    expect(passed).toBe(6);
+    expect(proposed).toHaveLength(6);
+    expect(vectors.length + buyerList.length + proposed.length).toBe(105);
   });
 
   it("returns AUTHORIZATION_OUTLIVES_RECEIPT for missing, null, or empty authorization.validBefore", () => {
@@ -107,20 +128,72 @@ describe("x402 receipt-first v2 conformance (suite 2935add, 93/93 Mode 1)", () =
     }
   });
 
-  it("fails closed with EXPIRED for non-integer authorization.validBefore", () => {
+  it("returns AUTHORIZATION_OUTLIVES_RECEIPT for every malformed authorization.validBefore and never returns EXPIRED", () => {
     const base = vectors.find((testCase) => testCase.expect === "BOUND");
     expect(base).toBeDefined();
-    for (const malformed of [" ", "1.5", "abc", "1e9", "-1", -1, 1.5, Number.NaN, {}]) {
+    expect(RECEIPT_FIRST_V2_RESULT_CODES as readonly string[]).not.toContain("EXPIRED");
+    for (const malformed of [" ", "1.5", "abc", "1e9", "-1", -1, 1.5, Number.NaN, {}, [1], true, 2n ** 53n]) {
       const testCase = structuredClone(base!) as unknown as {
         authorization: Record<string, unknown>;
         [key: string]: unknown;
       };
       testCase.authorization.validBefore = malformed;
       const result = verifyReceiptFirstV2(testCase as unknown as ReceiptFirstV2VerificationInput);
-      expect(result.result, `validBefore=${String(malformed)}`).toBe("EXPIRED");
+      expect(result.result, `validBefore=${String(malformed)}`).toBe("AUTHORIZATION_OUTLIVES_RECEIPT");
       expect(result.ok).toBe(false);
       expect(result.bound).toBe(false);
     }
+  });
+
+  it("returns MISSING_FIELD for non-integer checkedAt or expiry before WRONG_MODE, and NOT_CANONICAL for out-of-range numbers", () => {
+    const base = vectors.find((testCase) => testCase.expect === "BOUND");
+    expect(base).toBeDefined();
+    const clone = () =>
+      structuredClone(base!) as unknown as {
+        receipt: Record<string, unknown>;
+        accepted: Record<string, unknown>;
+        [key: string]: unknown;
+      };
+
+    for (const field of ["checkedAt", "expiry"] as const) {
+      for (const bad of ["1798300000", "abc", 1.5, true, false, [], {}]) {
+        const testCase = clone();
+        testCase.receipt[field] = bad;
+        expect(
+          verifyReceiptFirstV2(testCase as unknown as ReceiptFirstV2VerificationInput).result,
+          `${field}=${String(bad)}`
+        ).toBe("MISSING_FIELD");
+      }
+      const wrongMode = clone();
+      wrongMode.receipt.mode = "other";
+      wrongMode.receipt[field] = "1798300000";
+      expect(
+        verifyReceiptFirstV2(wrongMode as unknown as ReceiptFirstV2VerificationInput).result,
+        `${field} string before WRONG_MODE`
+      ).toBe("MISSING_FIELD");
+
+      for (const huge of [2 ** 53, 2 ** 53 + 1, -(2 ** 53), Number.POSITIVE_INFINITY, Number.NaN]) {
+        const testCase = clone();
+        testCase.receipt[field] = huge;
+        const result = verifyReceiptFirstV2(testCase as unknown as ReceiptFirstV2VerificationInput);
+        expect(result.result, `${field}=${String(huge)}`).toBe("NOT_CANONICAL");
+        expect(result.ok).toBe(false);
+        expect(result.bound).toBe(false);
+      }
+      const wrongModeHuge = clone();
+      wrongModeHuge.receipt.mode = "other";
+      wrongModeHuge.receipt[field] = 2 ** 53 + 1;
+      expect(
+        verifyReceiptFirstV2(wrongModeHuge as unknown as ReceiptFirstV2VerificationInput).result
+      ).toBe("WRONG_MODE");
+    }
+  });
+
+  it("requires the exact lowercase termsHash", () => {
+    const base = vectors.find((testCase) => testCase.name === "terms_hash_uppercase");
+    expect(base).toBeDefined();
+    expect(base!.expect).toBe("TERMS_MISMATCH");
+    expect(verifyReceiptFirstV2(base!).result).toBe("TERMS_MISMATCH");
   });
 
   it("returns NOT_CANONICAL for non-finite and unsafe receipt or terms numbers, after WRONG_MODE", () => {
@@ -224,6 +297,13 @@ describe("x402 receipt-first v2 conformance (suite 2935add, 93/93 Mode 1)", () =
       expect(() => canonicalizeJcs({ x: bad })).toThrow(/surrogate/);
       expect(() => canonicalizeJcs({ [bad]: 1 })).toThrow(/surrogate/);
     }
+  });
+
+  it("pins src/receipt-first-v2.ts after Phase 1 so later phases do not edit the verifier", () => {
+    const raw = readFileSync(new URL("./receipt-first-v2.ts", import.meta.url));
+    expect(createHash("sha256").update(raw).digest("hex")).toBe(
+      "24e36f7d57c9cb887d1345aa29432a5a7e6c751caa71e3ce72d8153b994f155a"
+    );
   });
 
   it("exports policy digest and RFC 7638 thumbprint helpers", () => {

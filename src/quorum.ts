@@ -91,12 +91,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function unsignedArtifact(artifact: unknown): Record<string, unknown> | null {
   if (!isRecord(artifact)) return null;
-  const out: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(artifact)) {
-    if (key === "signature") continue;
-    out[key] = value;
-  }
-  return out;
+  // Object rest copies own enumerable keys, including an own "__proto__" key.
+  const { signature: _signature, ...rest } = artifact;
+  return rest;
 }
 
 /** SHA-256 over RFC 8785 JCS canonical bytes of the artifact payload (excluding the outer signature). */

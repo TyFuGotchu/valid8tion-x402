@@ -233,6 +233,28 @@ export {
   type ReceiptFirstV2VerificationResult,
 } from "./receipt-first-v2.js";
 export {
+  PRECHECK_EXTENSION_KEY,
+  PRECHECK_GATE_REASONS,
+  attachPrecheckGate,
+  createPrecheckGate,
+  extractPrecheckReceipt,
+  getPrecheckExtension,
+  getPrecheckReceipt,
+  validateExtensions,
+  validatePrecheckExtensions,
+  type PrecheckExtensionValidationResult,
+  type PrecheckGate,
+  type PrecheckGateCode,
+  type PrecheckGateDecision,
+  type PrecheckGateMode,
+  type PrecheckGateOptions,
+  type PrecheckGateReason,
+  type PrecheckGateServerLike,
+  type PrecheckHookAbort,
+  type PrecheckHookContext,
+  type PrecheckHookFn,
+} from "./precheck-gate.js";
+export {
   verifyReceiptFirstV2WithDns,
   type PayToProofDnsCheck,
   type PayToProofDnsLookup,

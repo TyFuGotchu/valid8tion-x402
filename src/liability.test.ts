@@ -121,6 +121,80 @@ describe("verifyLiabilityArtifact", () => {
     });
   });
 
+  it("includes an own __proto__ artifact field in the signature payload", async () => {
+    const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+    const publicJwk = publicKey.export({ format: "jwk" }) as LiabilityJwk;
+    const protoJwks: LiabilityJwks = {
+      keys: [{ ...publicJwk, kid: "v8clr_proto_key", alg: "Ed25519", use: "sig" }],
+    };
+    const base = makeSigner().signArtifact({ artifactId: "v8liab_proto" });
+    const copyOwn = (source: Record<string, unknown>, omit: string[] = []) => {
+      const out: Record<string, unknown> = {};
+      for (const key of Object.keys(source)) {
+        if (omit.includes(key)) continue;
+        Object.defineProperty(out, key, {
+          value: source[key],
+          enumerable: true,
+          writable: true,
+          configurable: true,
+        });
+      }
+      return out;
+    };
+    const body = copyOwn(base as unknown as Record<string, unknown>, ["signature", "keyId"]);
+    Object.defineProperty(body, "keyId", {
+      value: "v8clr_proto_key",
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
+    Object.defineProperty(body, "__proto__", {
+      value: { own: true },
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
+    const signature = sign(
+      null,
+      Buffer.from(canonicalizeJcs(body), "utf8"),
+      privateKey
+    ).toString("base64url");
+    const artifact = copyOwn(body);
+    Object.defineProperty(artifact, "signature", {
+      value: signature,
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
+    const valid = await verifyLiabilityArtifact(
+      artifact as unknown as LiabilityArtifact,
+      { jwks: protoJwks, now: 1_800_000_100 }
+    );
+    expect(valid.valid).toBe(true);
+    expect(valid.signatureValid).toBe(true);
+
+    const tamperedBody = copyOwn(body);
+    Object.defineProperty(tamperedBody, "__proto__", {
+      value: { changed: true },
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
+    const tampered = copyOwn(tamperedBody);
+    Object.defineProperty(tampered, "signature", {
+      value: signature,
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
+    const bad = await verifyLiabilityArtifact(
+      tampered as unknown as LiabilityArtifact,
+      { jwks: protoJwks, now: 1_800_000_100 }
+    );
+    expect(bad.valid).toBe(false);
+    expect(bad.signatureValid).toBe(false);
+  });
+
   it("fetches the default public JWKS when none is supplied", async () => {
     const { jwks, signArtifact } = makeSigner();
     const artifact = signArtifact();

@@ -1,8 +1,43 @@
 # valid8tion-x402
 
-[![Valid8 MCP connector](https://glama.ai/mcp/connectors/io.github.TyFuGotchu/valid8/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.TyFuGotchu/valid8)
+[![Valid8 MCP connector (23-tool trust-layer server)](https://glama.ai/mcp/connectors/xyz.valid8tion/trust-layer/badges/score.svg)](https://glama.ai/mcp/connectors/xyz.valid8tion/trust-layer)
 
 Drop-in x402 pre-payment circuit breaker, Spend Guard, async Rail Risk telemetry, and co-signed Valid8tion delivery receipts across EVM and Solana networks.
+
+## 0.8.0: Mode 1 conformance at 99/99 + 6/6 proposed, and the precheck gate
+
+- Vendored Mode 1 receipt-first fixtures updated to suite commit `04362439795421d05427385d180f68133335126b`: 87 `vectors.json` cases, 12 `buyer_list.json` cases, and 6 proposed `proposed.json` cases, 99/99 suite cases plus 6/6 proposed cases in ESM and CJS through the root and subpath exports.
+- `verifyReceiptFirstV2` retires `EXPIRED`: every malformed, absent, null, or empty `authorization.validBefore` returns `AUTHORIZATION_OUTLIVES_RECEIPT`. String, fractional, boolean, null, list, and object `checkedAt` or `expiry` values return `MISSING_FIELD` before `WRONG_MODE`; whole numbers outside the safe range return `NOT_CANONICAL`. `termsHash` is exact lowercase. Non-scalar values never match. The header cites x402 PR #4953, and the verifier source hash is pinned by a test.
+- Added the offline precheck gate for the x402 `precheck` extension: `createPrecheckGate(options)` and `attachPrecheckGate(server, options)`, with helpers `extractPrecheckReceipt`, `getPrecheckExtension`, `getPrecheckReceipt`, `validateExtensions`, `validatePrecheckExtensions`, `PRECHECK_EXTENSION_KEY`, and `PRECHECK_GATE_REASONS`. Also exported from `valid8tion-x402/precheck-gate`.
+- Gate hooks `onBeforeVerify` and `onBeforeSettle` never throw and never mutate inputs. `shadow` always allows and reports through `onDecision`. `enforce` allows only `BOUND` and aborts with the result code; internal errors and invalid configuration abort with `GATE_ERROR`. The gate is offline: no network calls and no onchain writes.
+- Frozen gate vectors: 54 cases in `test-fixtures/precheck-gate/vectors.json`, SHA-256 `c037a59150d7afc828c8459b4b84709ba13cd4e7ba71b36ed4ea28e37e083867`, signed with a deterministic test-only Ed25519 key.
+- Tests cover the 105 suite cases through the gate, the 54 frozen vectors, the coverage list, and 3500 seeded fuzz mutations. The npm tarball does not contain fixtures or examples; the repository has them, with examples at https://github.com/TyFuGotchu/valid8tion-x402/tree/main/examples and fixtures at https://github.com/TyFuGotchu/valid8tion-x402/tree/main/test-fixtures/receipt-first.
+
+```ts
+import { attachPrecheckGate, createPrecheckGate } from "valid8tion-x402";
+
+const gate = createPrecheckGate({
+  mode: "enforce", // or "shadow"
+  jwks: issuerJwks, // published Ed25519 keys, no fetch inside the gate
+  policyObject, // must match intentBinding.policyVersion
+  publicSuffixes,
+  acceptedKeys: [issuerThumbprint], // optional buyer allowlist
+  now: () => Math.floor(Date.now() / 1000),
+  requestedUrl: (context) => context.requestedUrl,
+  onDecision: (decision) => console.log(decision.code, decision.verifier?.result),
+});
+
+// Attach both hooks to an x402 resource server.
+attachPrecheckGate(resourceServer, {
+  mode: "enforce",
+  jwks: issuerJwks,
+  policyObject,
+  publicSuffixes,
+  acceptedKeys: [issuerThumbprint],
+});
+```
+
+`verifyReceiptFirstV2` conformance stays at 87/87 `vectors.json` + 12/12 `buyer_list.json` = 99/99, plus 6/6 proposed `proposed.json` cases. The `authorizePaymentIntent` result includes `receiptV2` and `x402ReceiptV2`. For a Mode 1 receipt, the EIP-3009 nonce is `x402ReceiptV2.receiptDigest`, not `receiptHash`. `receiptHash` binding is the separate Valid8 clearance receipt format. See [test-fixtures/receipt-first](https://github.com/TyFuGotchu/valid8tion-x402/tree/main/test-fixtures/receipt-first).
 
 ## 0.7.1: Mode 1 receipt-first conformance at 93/93
 
@@ -123,7 +158,7 @@ Both examples verify the Phase 1 EIP-712 `ClearancePass`: domain `name: "Valid8K
 
 ## 0.5.4: x402 receipt-first v2 conformance verifier
 
-`verifyReceiptFirstV2(input)` implements the frozen x402 `#4932` Mode 1 receipt-first rules: strict RFC 8785 JCS, mandatory explicit `alg`, Ed25519 over the raw 32-byte receipt digest with issuer JWKS lookup, content-addressed `intentBinding.policyVersion` (`sha256:<hex>`), `payToProof` outcomes, Public Suffix List owner isolation with the default `*` rule, and the buyer `acceptedKeys` allowlist evaluated last. JCS rejects non-finite numbers, numbers with an absolute value at or above `2^53`, and unpaired UTF-16 surrogates; object keys sort by UTF-16 code units and valid non-ASCII keys are allowed. Missing, null, or empty `authorization.validBefore` values return `AUTHORIZATION_OUTLIVES_RECEIPT`; non-integer values return `EXPIRED`; non-canonical receipt or accepted terms return `NOT_CANONICAL` between `WRONG_MODE` and `NONCE_NOT_RECEIPT_DIGEST`. The package vendors the pinned 81+12 fixtures for suite commit `2935add86600de31d8b7d6bf069557557cdff085` and passes 93/93 cases. The ZeroDev Kernel ERC-7579 hook example is in `examples/zerodev-kernel-hook/`.
+`verifyReceiptFirstV2(input)` implements the frozen x402 `#4932` Mode 1 receipt-first rules and the section 3 and result-code changes in x402 PR `#4953`: strict RFC 8785 JCS, mandatory explicit `alg`, Ed25519 over the raw 32-byte receipt digest with issuer JWKS lookup, content-addressed `intentBinding.policyVersion` (`sha256:<hex>`), `payToProof` outcomes, Public Suffix List owner isolation with the default `*` rule, and the buyer `acceptedKeys` allowlist evaluated last. JCS rejects non-finite numbers, numbers with an absolute value at or above `2^53`, and unpaired UTF-16 surrogates; object keys sort by UTF-16 code units and valid non-ASCII keys are allowed. Every malformed, missing, null, or empty `authorization.validBefore` returns `AUTHORIZATION_OUTLIVES_RECEIPT`. String timestamps in the receipt return `MISSING_FIELD` before `WRONG_MODE`, whole numbers outside the safe range return `NOT_CANONICAL`, and `termsHash` must match the exact lowercase digest. Non-canonical receipt or accepted terms return `NOT_CANONICAL` between `WRONG_MODE` and `NONCE_NOT_RECEIPT_DIGEST`. The repository vendors the 87+12 fixtures at `04362439795421d05427385d180f68133335126b` and passes 99/99, plus 6/6 proposed cases; see [test-fixtures/receipt-first](https://github.com/TyFuGotchu/valid8tion-x402/tree/main/test-fixtures/receipt-first). The ZeroDev Kernel ERC-7579 hook example is in [examples/zerodev-kernel-hook](https://github.com/TyFuGotchu/valid8tion-x402/tree/main/examples/zerodev-kernel-hook).
 
 ```ts
 import { verifyReceiptFirstV2 } from "valid8tion-x402";
@@ -178,7 +213,7 @@ const result = await authorizePaymentIntent(
 // result.standing, result.intentBinding, result.deliveryEvidence
 ```
 
-`authorizePaymentIntent` calls `POST /api/x402/authorize-intent` (x402 v2 Base USDC `$0.005`, or zero per-call fees with a valid `$VLD8` `v8_live_` API key), verifies the Ed25519 receipt signature locally, and checks the deterministic SHA-256 `receiptHash`. Without an API key, the x402 v2 `PAYMENT-REQUIRED` challenge is surfaced on `AuthorizePaymentIntentError.paymentRequired` with code `payment_required`.
+`authorizePaymentIntent` calls `POST /api/x402/authorize-intent` (x402 v2 Base USDC `$0.005`, or zero per-call fees with a valid `$VLD8` `v8_live_` API key), verifies the Ed25519 receipt signature locally, and checks the deterministic SHA-256 `receiptHash`. It accepts `accepted` and returns `receiptV2` and `x402ReceiptV2`. For a Mode 1 receipt, the nonce is `x402ReceiptV2.receiptDigest`, not `receiptHash`. `receiptHash` binding is the separate Valid8 clearance receipt format. Without an API key, the x402 v2 `PAYMENT-REQUIRED` challenge is surfaced on `AuthorizePaymentIntentError.paymentRequired` with code `payment_required`.
 
 ### Bidirectional receipt and payment binding
 
@@ -563,5 +598,7 @@ Warnings use `{ code, message, agentId?, details? }`. Receipt warning codes incl
 
 ```bash
 npm run build
-npm test
+npx vitest run src
 ```
+
+`npm test` targets the monorepo layout (`--root ../..`) and does not run in a standalone clone.

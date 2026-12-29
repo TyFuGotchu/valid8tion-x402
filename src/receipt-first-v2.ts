@@ -3,7 +3,9 @@ import { isIP } from "node:net";
 
 /**
  * Normative x402 Mode 1 (receipt-first EIP-3009 nonce) receipt verifier.
- * Implements the frozen x402 #4932 receipt-first text and buyer allowlist.
+ * Implements the frozen x402 #4932 receipt-first text, the section 3 and result-code
+ * changes in x402 PR #4953, and the buyer allowlist. Tracks conformance suite
+ * commit 04362439795421d05427385d180f68133335126b.
  */
 
 export const RECEIPT_FIRST_V2_VERSION = "1" as const;
@@ -59,7 +61,6 @@ export const RECEIPT_FIRST_V2_RESULT_CODES = [
   "POLICY_MISMATCH",
   "AUTHORIZATION_OUTLIVES_RECEIPT",
   "OUTSIDE_RECEIPT_WINDOW",
-  "EXPIRED",
   "ISSUER_NOT_ALLOWED",
 ] as const;
 
@@ -93,8 +94,8 @@ export interface ReceiptFirstV2Receipt {
   standing: unknown;
   intentBinding: unknown;
   payToProof: unknown;
-  checkedAt: number | string;
-  expiry: number | string;
+  checkedAt: number;
+  expiry: number;
   alg?: string;
   keyId: string;
   signature: string;
@@ -289,23 +290,27 @@ function fullMatch(pattern: RegExp, value: string): boolean {
   return match !== null && match[0] === value;
 }
 
-function lower(value: unknown): string {
-  return String(value ?? "").toLowerCase();
+function absent(value: unknown): boolean {
+  return value === undefined || value === null || value === "";
 }
 
-/** Case-insensitive field match. Absent, null and empty values match nothing. */
+/** A JSON integer is a number with no fraction (non-finite numbers pass here and fail JCS as NOT_CANONICAL). */
+function whole(value: unknown): value is number {
+  return typeof value === "number" && (Number.isInteger(value) || !Number.isFinite(value));
+}
+
+/** Lowercase string or integer text. null for every non-scalar or non-integer value. */
+function scalarText(value: unknown): string | null {
+  if (typeof value === "string") return value.toLowerCase();
+  if (typeof value === "number" && Number.isInteger(value)) return String(value);
+  return null;
+}
+
+/** Case-insensitive scalar field match. Absent, null, empty and non-scalar values match nothing. */
 function sameField(left: unknown, right: unknown): boolean {
-  if (
-    left === undefined ||
-    left === null ||
-    left === "" ||
-    right === undefined ||
-    right === null ||
-    right === ""
-  ) {
-    return false;
-  }
-  return lower(left) === lower(right);
+  const leftText = scalarText(left);
+  if (absent(leftText)) return false;
+  return leftText === scalarText(right);
 }
 
 function dictOutcome(value: unknown): unknown {
@@ -320,20 +325,28 @@ function findIssuerKey(
   const matches = jwks.keys.filter((candidate) => isRecord(candidate) && candidate.kid === kid);
   if (matches.length !== 1) return null;
   const jwk = matches[0] as ReceiptFirstV2Jwk;
-  if (jwk.kty !== "OKP" || jwk.crv !== "Ed25519") return null;
+  if (
+    jwk.kty !== "OKP" ||
+    jwk.crv !== "Ed25519" ||
+    typeof jwk.x !== "string" ||
+    !fullMatch(/^[A-Za-z0-9_-]{43}$/, jwk.x)
+  ) {
+    return null;
+  }
   let raw: Buffer | null = null;
   let thumbprint: string | null = null;
-  if (typeof jwk.x === "string") {
-    try {
-      raw = Buffer.from(jwk.x, "base64url");
-      const canonicalX = raw.toString("base64url");
-      thumbprint = createHash("sha256")
-        .update(canonicalizeJcs({ crv: "Ed25519", kty: "OKP", x: canonicalX }), "utf8")
-        .digest("base64url");
-    } catch {
-      raw = null;
-      thumbprint = null;
-    }
+  try {
+    raw = Buffer.from(jwk.x, "base64url");
+    const canonicalX = raw.toString("base64url");
+    thumbprint = createHash("sha256")
+      .update(canonicalizeJcs({ crv: "Ed25519", kty: "OKP", x: canonicalX }), "utf8")
+      .digest("base64url");
+  } catch {
+    raw = null;
+    thumbprint = null;
+  }
+  if (!raw || raw.length !== 32 || raw.toString("base64url") !== jwk.x) {
+    return { jwk, raw: null, thumbprint: null };
   }
   return { jwk, raw, thumbprint };
 }
@@ -426,37 +439,10 @@ export function receiptFirstIssuerHost(issuer: string): string {
   return hostOfUrl(issuer);
 }
 
-function intValue(value: unknown): bigint | null {
-  if (typeof value === "bigint") return value;
-  if (typeof value === "number") {
-    if (!Number.isFinite(value)) return null;
-    return BigInt(Math.trunc(value));
-  }
-  if (typeof value === "string" && /^-?\d+$/.test(value.trim())) {
-    try {
-      return BigInt(value.trim());
-    } catch {
-      return null;
-    }
-  }
-  return null;
-}
-
-/** Strict uint integer parse for authorization.validBefore. Malformed values return null. */
-function validBeforeValue(value: unknown): bigint | null {
-  if (typeof value === "bigint") return value >= 0n ? value : null;
-  if (typeof value === "number") {
-    if (!Number.isSafeInteger(value) || value < 0) return null;
-    return BigInt(value);
-  }
-  if (typeof value === "string" && /^\d+$/.test(value)) {
-    try {
-      return BigInt(value);
-    } catch {
-      return null;
-    }
-  }
-  return null;
+/** Unsigned integer text, as the reference checker parses validBefore. Malformed values return NaN. */
+function uint(value: unknown): number {
+  const text = scalarText(value);
+  return text !== null && fullMatch(/^[0-9]+$/, text) ? Number(value) : Number.NaN;
 }
 
 function makeResult(
@@ -493,14 +479,20 @@ export function verifyReceiptFirstV2(
     return makeResult("MISSING_FIELD", issuer, null);
   }
 
-  if (Object.prototype.hasOwnProperty.call(r, "nonce") || Object.prototype.hasOwnProperty.call(r, "authorizationHash")) {
+  if (
+    Object.prototype.hasOwnProperty.call(r, "nonce") ||
+    Object.prototype.hasOwnProperty.call(r, "authorizationHash")
+  ) {
     return makeResult("NONCE_IN_RECEIPT", issuer, null);
   }
   for (const field of RECEIPT_FIRST_V2_REQUIRED_FIELDS) {
-    const value = r[field];
-    if (value === undefined || value === null || value === "") {
+    const value = Object.prototype.hasOwnProperty.call(r, field) ? r[field] : undefined;
+    if (absent(value)) {
       return makeResult("MISSING_FIELD", issuer, null);
     }
+  }
+  if (!whole(r.checkedAt) || !whole(r.expiry)) {
+    return makeResult("MISSING_FIELD", issuer, null);
   }
   if (r.version !== RECEIPT_FIRST_V2_VERSION || r.mode !== RECEIPT_FIRST_V2_MODE) {
     return makeResult("WRONG_MODE", issuer, null);
@@ -515,7 +507,7 @@ export function verifyReceiptFirstV2(
     return makeResult("NOT_CANONICAL", issuer, null);
   }
 
-  if (!sameField(authorization.nonce, receiptDigest)) {
+  if (!sameField(authorization?.nonce, receiptDigest)) {
     return makeResult("NONCE_NOT_RECEIPT_DIGEST", issuer, null);
   }
   if (typeof r.issuer !== "string") {
@@ -529,7 +521,7 @@ export function verifyReceiptFirstV2(
   } catch {
     return makeResult("ISSUER_NOT_ORIGIN", issuer, null);
   }
-  if (r.alg === undefined || r.alg === null || r.alg === "") {
+  if (absent(r.alg)) {
     return makeResult("MISSING_ALGORITHM", issuer, null);
   }
   if (r.alg !== "Ed25519") {
@@ -549,7 +541,7 @@ export function verifyReceiptFirstV2(
   ) {
     return makeResult("BAD_SIGNATURE", issuer, key.thumbprint);
   }
-  if (lower(r.termsHash) !== termsHash) {
+  if (r.termsHash !== termsHash) {
     return makeResult("TERMS_MISMATCH", issuer, key.thumbprint);
   }
   if (r.resource !== input.requestedUrl) {
@@ -562,10 +554,13 @@ export function verifyReceiptFirstV2(
     return makeResult("ISSUER_IS_SELLER", issuer, key.thumbprint);
   }
 
-  if (!sameField(r.payer, authorization.from)) {
+  if (!sameField(r.payer, authorization?.from)) {
     return makeResult("PAYER_MISMATCH", issuer, key.thumbprint);
   }
-  if (!sameField(authorization.to, accepted.payTo) || !sameField(authorization.value, accepted.amount)) {
+  if (
+    !sameField(authorization?.to, accepted?.payTo) ||
+    !sameField(authorization?.value, accepted?.amount)
+  ) {
     return makeResult("PAYMENT_NOT_TERMS", issuer, key.thumbprint);
   }
   if (r.verdict !== "approve") {
@@ -596,23 +591,13 @@ export function verifyReceiptFirstV2(
     return makeResult("POLICY_MISMATCH", issuer, key.thumbprint);
   }
 
-  const rawValidBefore = authorization.validBefore;
-  if (rawValidBefore === undefined || rawValidBefore === null || rawValidBefore === "") {
+  const validBefore = uint(authorization?.validBefore);
+  const expiry = Number(r.expiry);
+  if (!(validBefore <= expiry)) {
     return makeResult("AUTHORIZATION_OUTLIVES_RECEIPT", issuer, key.thumbprint);
   }
-  const validBefore = validBeforeValue(rawValidBefore);
-  if (validBefore === null) {
-    return makeResult("EXPIRED", issuer, key.thumbprint);
-  }
-  const expiry = intValue(r.expiry);
-  if (expiry === null || validBefore > expiry) {
-    return makeResult("AUTHORIZATION_OUTLIVES_RECEIPT", issuer, key.thumbprint);
-  }
-  const checkedAt = intValue(r.checkedAt);
-  const settledAt = intValue(input.settledAt);
-  if (checkedAt === null || settledAt === null) {
-    return makeResult("OUTSIDE_RECEIPT_WINDOW", issuer, key.thumbprint);
-  }
+  const checkedAt = Number(r.checkedAt);
+  const settledAt = Number(input.settledAt);
   if (!(checkedAt <= settledAt && settledAt <= expiry)) {
     return makeResult("OUTSIDE_RECEIPT_WINDOW", issuer, key.thumbprint);
   }

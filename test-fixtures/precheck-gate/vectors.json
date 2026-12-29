@@ -1,0 +1,5236 @@
+{
+  "about": "Frozen precheck gate vectors. Signed with a deterministic test-only Ed25519 key (seed 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f).",
+  "key": {
+    "kty": "OKP",
+    "crv": "Ed25519",
+    "kid": "gate-test-key",
+    "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg"
+  },
+  "keySeedHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+  "jwks": {
+    "keys": [
+      {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "kid": "gate-test-key",
+        "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg"
+      }
+    ]
+  },
+  "policyObject": {
+    "intentBinding": {
+      "comparisons": [
+        [
+          "resource",
+          "resource",
+          "equals"
+        ],
+        [
+          "network",
+          "network",
+          "equals"
+        ],
+        [
+          "asset",
+          "asset",
+          "equals"
+        ],
+        [
+          "payTo",
+          "payTo",
+          "equals"
+        ],
+        [
+          "maxAmount",
+          "amount",
+          "at_least"
+        ]
+      ]
+    }
+  },
+  "publicSuffixes": [
+    "com",
+    "io",
+    "uk",
+    "co.uk",
+    "github.io"
+  ],
+  "cases": [
+    {
+      "name": "bound_enforce",
+      "expect": "BOUND",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xd55fb43f464620fb44376944f61a9bb41750267bbd19524b30177c7c6a710315"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0xf7077586ec56e3f5a6b29004d7b3f8e322860beaf948d9e241e007d73382a15189a5fcd8e36f8062a41f6b287f5a9bdf31ebf107f1d4b111a2ad9fa2d12ec50e"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "bound_shadow",
+      "expect": "BOUND",
+      "gate": {
+        "mode": "shadow",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xd55fb43f464620fb44376944f61a9bb41750267bbd19524b30177c7c6a710315"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0xf7077586ec56e3f5a6b29004d7b3f8e322860beaf948d9e241e007d73382a15189a5fcd8e36f8062a41f6b287f5a9bdf31ebf107f1d4b111a2ad9fa2d12ec50e"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "bound_bare_extension_shape",
+      "expect": "BOUND",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xd55fb43f464620fb44376944f61a9bb41750267bbd19524b30177c7c6a710315"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "receipt": {
+                "version": "1",
+                "mode": "receipt_first_eip3009_nonce",
+                "issuer": "https://checker.example",
+                "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                "resource": "https://seller.example/data",
+                "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                "verdict": "approve",
+                "standing": {
+                  "outcome": "pass"
+                },
+                "intentBinding": {
+                  "outcome": "pass",
+                  "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                },
+                "payToProof": {
+                  "outcome": "absent"
+                },
+                "checkedAt": 1798300000,
+                "expiry": 1798300300,
+                "alg": "Ed25519",
+                "keyId": "gate-test-key",
+                "signature": "0xf7077586ec56e3f5a6b29004d7b3f8e322860beaf948d9e241e007d73382a15189a5fcd8e36f8062a41f6b287f5a9bdf31ebf107f1d4b111a2ad9fa2d12ec50e"
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "bound_schema_envelope_shape",
+      "expect": "BOUND",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xd55fb43f464620fb44376944f61a9bb41750267bbd19524b30177c7c6a710315"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0xf7077586ec56e3f5a6b29004d7b3f8e322860beaf948d9e241e007d73382a15189a5fcd8e36f8062a41f6b287f5a9bdf31ebf107f1d4b111a2ad9fa2d12ec50e"
+                }
+              },
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "mixed_case_addresses",
+      "expect": "BOUND",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xB2B2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0XC3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3",
+              "to": "0xB2B2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0x29f5a60c2dfaef5ba4a75abe3f0c46098634f85b369a9d4bf243b518b9741123"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0XC3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x06ef36c0c3c8d1338df8820a4b313da2c2f289122e7511a345ec99bd4711d71c",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0x5798c6d6b9d8ae52db28d3c6bce0a08ce81b82ee4b4261a198d31c77c7af25e72abe7c45d3dcb5a2135e75d685acd7c92844b8d45ef77ea9ce123b5b60e05702"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xB2B2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "echoed_declaration_without_receipt",
+      "expect": "MISSING_RECEIPT",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xd55fb43f464620fb44376944f61a9bb41750267bbd19524b30177c7c6a710315"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "supportedModes": [
+                  "receipt_first_eip3009_nonce"
+                ],
+                "required": true
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "authorization_nonce_changed",
+      "expect": "NONCE_NOT_RECEIPT_DIGEST",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0x1111111111111111111111111111111111111111111111111111111111111111"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0xf7077586ec56e3f5a6b29004d7b3f8e322860beaf948d9e241e007d73382a15189a5fcd8e36f8062a41f6b287f5a9bdf31ebf107f1d4b111a2ad9fa2d12ec50e"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "accepted_payTo_changed",
+      "expect": "TERMS_MISMATCH",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0x9999999999999999999999999999999999999999",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xd55fb43f464620fb44376944f61a9bb41750267bbd19524b30177c7c6a710315"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0xf7077586ec56e3f5a6b29004d7b3f8e322860beaf948d9e241e007d73382a15189a5fcd8e36f8062a41f6b287f5a9bdf31ebf107f1d4b111a2ad9fa2d12ec50e"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0x9999999999999999999999999999999999999999",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "accepted_amount_changed",
+      "expect": "TERMS_MISMATCH",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "999999",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xd55fb43f464620fb44376944f61a9bb41750267bbd19524b30177c7c6a710315"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0xf7077586ec56e3f5a6b29004d7b3f8e322860beaf948d9e241e007d73382a15189a5fcd8e36f8062a41f6b287f5a9bdf31ebf107f1d4b111a2ad9fa2d12ec50e"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "999999",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "accepted_asset_changed",
+      "expect": "TERMS_MISMATCH",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0x0000000000000000000000000000000000000001",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xd55fb43f464620fb44376944f61a9bb41750267bbd19524b30177c7c6a710315"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0xf7077586ec56e3f5a6b29004d7b3f8e322860beaf948d9e241e007d73382a15189a5fcd8e36f8062a41f6b287f5a9bdf31ebf107f1d4b111a2ad9fa2d12ec50e"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x0000000000000000000000000000000000000001",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "accepted_network_changed",
+      "expect": "TERMS_MISMATCH",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:10",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xd55fb43f464620fb44376944f61a9bb41750267bbd19524b30177c7c6a710315"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0xf7077586ec56e3f5a6b29004d7b3f8e322860beaf948d9e241e007d73382a15189a5fcd8e36f8062a41f6b287f5a9bdf31ebf107f1d4b111a2ad9fa2d12ec50e"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:10",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "accepted_extra_changed",
+      "expect": "TERMS_MISMATCH",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "Changed Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xd55fb43f464620fb44376944f61a9bb41750267bbd19524b30177c7c6a710315"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0xf7077586ec56e3f5a6b29004d7b3f8e322860beaf948d9e241e007d73382a15189a5fcd8e36f8062a41f6b287f5a9bdf31ebf107f1d4b111a2ad9fa2d12ec50e"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "Changed Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "authorization_to_changed",
+      "expect": "PAYMENT_NOT_TERMS",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0x9999999999999999999999999999999999999999",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xd55fb43f464620fb44376944f61a9bb41750267bbd19524b30177c7c6a710315"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0xf7077586ec56e3f5a6b29004d7b3f8e322860beaf948d9e241e007d73382a15189a5fcd8e36f8062a41f6b287f5a9bdf31ebf107f1d4b111a2ad9fa2d12ec50e"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "authorization_value_changed",
+      "expect": "PAYMENT_NOT_TERMS",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "999999",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xd55fb43f464620fb44376944f61a9bb41750267bbd19524b30177c7c6a710315"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0xf7077586ec56e3f5a6b29004d7b3f8e322860beaf948d9e241e007d73382a15189a5fcd8e36f8062a41f6b287f5a9bdf31ebf107f1d4b111a2ad9fa2d12ec50e"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "authorization_payer_changed",
+      "expect": "PAYER_MISMATCH",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0x9999999999999999999999999999999999999999",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xd55fb43f464620fb44376944f61a9bb41750267bbd19524b30177c7c6a710315"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0xf7077586ec56e3f5a6b29004d7b3f8e322860beaf948d9e241e007d73382a15189a5fcd8e36f8062a41f6b287f5a9bdf31ebf107f1d4b111a2ad9fa2d12ec50e"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "requested_resource_changed",
+      "expect": "RESOURCE_MISMATCH",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0x48d65f19cc4c5b799afcc0136aee0f8b04243e34ec9c918638ad41e8ed517f8e"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/other",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0x1fbd2aa90de71be21f5ae5a165be18ec510e95bde86b4454d8904bb5fe38cd653573d008d6e8d2e0d6d53857193afd227e69d9da33596e260934e28894ca7d06"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "spoofed_payload_resource_url",
+      "expect": "RESOURCE_MISMATCH",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xd55fb43f464620fb44376944f61a9bb41750267bbd19524b30177c7c6a710315"
+            }
+          },
+          "resource": {
+            "url": "https://evil.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0xf7077586ec56e3f5a6b29004d7b3f8e322860beaf948d9e241e007d73382a15189a5fcd8e36f8062a41f6b287f5a9bdf31ebf107f1d4b111a2ad9fa2d12ec50e"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "missing_url",
+      "expect": "MISSING_URL",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": null
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xd55fb43f464620fb44376944f61a9bb41750267bbd19524b30177c7c6a710315"
+            }
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0xf7077586ec56e3f5a6b29004d7b3f8e322860beaf948d9e241e007d73382a15189a5fcd8e36f8062a41f6b287f5a9bdf31ebf107f1d4b111a2ad9fa2d12ec50e"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "tampered_signature",
+      "expect": "BAD_SIGNATURE",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xd55fb43f464620fb44376944f61a9bb41750267bbd19524b30177c7c6a710315"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "receipt_expired",
+      "expect": "OUTSIDE_RECEIPT_WINDOW",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300301,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xd55fb43f464620fb44376944f61a9bb41750267bbd19524b30177c7c6a710315"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0xf7077586ec56e3f5a6b29004d7b3f8e322860beaf948d9e241e007d73382a15189a5fcd8e36f8062a41f6b287f5a9bdf31ebf107f1d4b111a2ad9fa2d12ec50e"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "clock_slightly_before_checkedAt_allowed",
+      "expect": "BOUND",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798299999,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xd55fb43f464620fb44376944f61a9bb41750267bbd19524b30177c7c6a710315"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0xf7077586ec56e3f5a6b29004d7b3f8e322860beaf948d9e241e007d73382a15189a5fcd8e36f8062a41f6b287f5a9bdf31ebf107f1d4b111a2ad9fa2d12ec50e"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "clock_more_than_skew_before_checkedAt",
+      "expect": "OUTSIDE_RECEIPT_WINDOW",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798299880,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xd55fb43f464620fb44376944f61a9bb41750267bbd19524b30177c7c6a710315"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0xf7077586ec56e3f5a6b29004d7b3f8e322860beaf948d9e241e007d73382a15189a5fcd8e36f8062a41f6b287f5a9bdf31ebf107f1d4b111a2ad9fa2d12ec50e"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "checkedAt_after_expiry",
+      "expect": "OUTSIDE_RECEIPT_WINDOW",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300310,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0x0b395f07b499e53be0d513c8b4f32982d5a14e002130d8db546f7450d25ad194"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300310,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0x6ee88b943c5acf39c09d559827034116a93d8d56e2e25b952f46c66e317c22be0e761b070a52a3b086235dac5cda7cea94c59071d577e34ba9d05df3e0612d0d"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "validBefore_above_expiry",
+      "expect": "AUTHORIZATION_OUTLIVES_RECEIPT",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300301",
+              "nonce": "0xd55fb43f464620fb44376944f61a9bb41750267bbd19524b30177c7c6a710315"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0xf7077586ec56e3f5a6b29004d7b3f8e322860beaf948d9e241e007d73382a15189a5fcd8e36f8062a41f6b287f5a9bdf31ebf107f1d4b111a2ad9fa2d12ec50e"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "uppercase_termsHash",
+      "expect": "TERMS_MISMATCH",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xfb082511e8168bc4a400e5d1d3a3f6e4003ed51cb63bdb24c63f3b08f3db9769"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0X47DD87C1C4143B75A34AF8B5396DF3DD08548489F7B62BCB62AB70945CEA98F7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0x8f5024ee93b48b64dd4546c9143c03e36bad0d8a8335f12b3d91f8adff124d2ad9849bf9bbe68fad2fdb20b53238dfc93894fcd36570fa7af78855400ae74008"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "string_checkedAt",
+      "expect": "MISSING_FIELD",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0x2479dbd1a847fc6619b179a84537ee124cc043001b23cb72eb77477c34b3ec23"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": "1798300000",
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0x50a75ee5ed0993229ca32d7d166b42927f4945c713f4f48d9c94ce113b32db154febfe4d1e90de12d5d7faaa69c51bdbe90c28d24f42306f4d457de6df626406"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "string_expiry",
+      "expect": "MISSING_FIELD",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xf4db2584b4d89733b444ccc1f84d1b0066cb95c614892461c40eaee665f50600"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": "1798300300",
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0x95fc748f227fc1b6f1a69a8d9d47af757258e714e2755cecba5789d150749e8e57c74e27214a6a58690854608ad3b569b8e9fd21897086eeaaeed9f4c7ec450f"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "verdict_warn",
+      "expect": "NOT_APPROVED",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xec69f00df7fa6edc4d21ad55fbef5eb764ea8d3c3cb2701034dc0c9e70ebea5c"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "warn",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0x3e36179925134289e9a89c764983014a553abfd511e383e178d3139fc5e1f60c26423fcd3a0612134921ecb50250b11cee31a4e60c9fccc1de3baebf27fe8a0d"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "verdict_deny",
+      "expect": "NOT_APPROVED",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xadbdef6281fc8feb221a6d50c161d04eba83bbe92ee32e049fe11e6ad4f16f18"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "deny",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0xc036c003cb25735c76be016025521fa970c15241583c6c6979d8bd71d16d3d4c49404b38c71b659a1d6e168306551a20e67e12d6ffc51f0363f83308fe840b06"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "failed_evidence",
+      "expect": "EVIDENCE_FAILED",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xf0eeaf8c5140fdf8be88cfc3fc4d6a0717155a70310aecb21f7fa92f403f7aeb"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "fail"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0xa2f5219fae94bf40ac6d56428c85f18bec0bb0f7a63c349e302af7751cec9aea41162cddd25a3274d3b90a9128646e9c8e84f6eb37936e042203dc10f154190b"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "payToProof_mismatch",
+      "expect": "PAYTO_FAILED",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xc885bc5ad54cb45e043a1ee65e6229aa9ba276bf98d1c3277acf4b7a669bb923"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "mismatch"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0x14f46d5151bff023768634bc2d431e9fba217aeeea847009760290d79e5e829a8b3ad159c544d5fc32dffdf6f03526cf183a18facd4603bce66dcb2c3ef9bf00"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "unknown_issuer_key",
+      "expect": "KEY_NOT_PUBLISHED",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0x7c2937925862df4b670a36ae70166a51f1a654a818d101f57b63417939e7ec96"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "unknown-key",
+                  "signature": "0x243ad43de93bd20d3308b39ad4e9e01f82310777bceee107b55306fe7c7a86acadc06a5c150d62411d9a32b267119304ca393905223ea672fe92f9f74bf29807"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "issuer_port_443",
+      "expect": "ISSUER_NOT_ORIGIN",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xd89279d74f77e9ddad7729f0476136da4be518cce9b6faa3c11ec2f72f51ec3f"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example:443",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0xbeb1d6846682aa115e9c52d9b7b4ef05aab5636abca77e450024e726d3f16452e38646fb2b94093847ff500141ba57796c5bd849fcc7b4692b9356cb8719e50a"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "issuer_uppercase",
+      "expect": "ISSUER_NOT_ORIGIN",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0x140bc996315b2fe895a74138ff4068ee65a8314f9c40cee4c2e6c2a359b427e7"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://Checker.Example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0x93a77da17d76d32c64a128d5b0f85c2faa5697618514f6952ccb7bb1fee1c567c4ab4268b16ab57972ee94e3c53a521cb2939ed4404975127ee53781ffbba405"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "issuer_trailing_dot",
+      "expect": "BOUND",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xe05d1bb12d399c386496ada9962018ec1dc9c2ad2004f530d33ea0543219ceae"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example.",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0xf27bd7e732e4a930adbf6dcae623b9781211497caa1beaa9a61beb7a3abe03e6c7e02911e108458bf333ac8fb355fa79830d7383f7943b0646062e5784ea9903"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "issuer_userinfo",
+      "expect": "ISSUER_NOT_ORIGIN",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0x1ff6c51ee588122b7b20755b19fc32cbf56a23333983c443967ff2b47ca4ffa5"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://user@checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0x784fed54fbe383a777da26230355ab0422a0a2727c902a5676fcc234c1d3db944cbc94bbbeaef62454891643ac555e74e05d07d3e0f283720b5123807fda6608"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "issuer_with_path",
+      "expect": "ISSUER_NOT_ORIGIN",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0x083109ee22341ed40091ce905abbcb057d7db228027117cf615c8478caf5fffa"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example/path",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0x24866dc82af2321b7836ab892a2d1e8f4fe14c4f27bc15e257dd989241904ce4fa113eda41ad1362afda97a9311e83703b242595363db3d52dba2ad46015a308"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "issuer_is_seller",
+      "expect": "ISSUER_IS_SELLER",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0x4ff0c45d3826531afb72daee71a47f2a0bd1f06a719b163465d17c2acbf4dabd"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://seller.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0xbf9ac0eae1804e1a5b0ac7a10e009008be86072b1f91b1f4807aa11578ea8a007a05ebf7d9960f4e105c928640221c5179348a314860ca67129e828ad6cc2e0d"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "missing_alg",
+      "expect": "MISSING_ALGORITHM",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xf1d62994007f6bc62ea4dde904127b96b78a158a46962b5a2267813246104144"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "keyId": "gate-test-key",
+                  "signature": "0xfb2f9259201869012db9503cc7581e042f920758de4f74700f47223c75b4462a1db60b6c95c01f8abf8dcbd5814fdd5bd73728429ca1618ac366b4199a418d05"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "alg_EdDSA",
+      "expect": "WRONG_ALGORITHM",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xee8aa21e69be9a27b95f2d5b51ddb828d8b0b05002902649716454145dda7373"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "EdDSA",
+                  "keyId": "gate-test-key",
+                  "signature": "0x1e0d47ec4fd663754bc56bbc3606388162aa258935319c48ae64425034abc548ff2dd0f5bc6c481a8490a840b56ee0570f2ca9d70aee3dfcb59a409e6b405f07"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "nonce_in_receipt",
+      "expect": "NONCE_IN_RECEIPT",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0x9c3a0c303914ad3e2cd4e57603aae2cea6b201433597dd981885cec0118a14e5"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "nonce": "0xabc",
+                  "signature": "0xd695ce7ee1daf549938421f2f6502c4a77abe9800ffb8d078771127bcdde1193a64fe7f70fadf4579f2573d92fdd950c2825e782787522f609907b9f30968d01"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "acceptedKeys_excluding",
+      "expect": "ISSUER_NOT_ALLOWED",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data",
+        "acceptedKeys": [
+          "not-this-key"
+        ]
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xd55fb43f464620fb44376944f61a9bb41750267bbd19524b30177c7c6a710315"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0xf7077586ec56e3f5a6b29004d7b3f8e322860beaf948d9e241e007d73382a15189a5fcd8e36f8062a41f6b287f5a9bdf31ebf107f1d4b111a2ad9fa2d12ec50e"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "acceptedKeys_empty",
+      "expect": "ISSUER_NOT_ALLOWED",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data",
+        "acceptedKeys": []
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xd55fb43f464620fb44376944f61a9bb41750267bbd19524b30177c7c6a710315"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0xf7077586ec56e3f5a6b29004d7b3f8e322860beaf948d9e241e007d73382a15189a5fcd8e36f8062a41f6b287f5a9bdf31ebf107f1d4b111a2ad9fa2d12ec50e"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "acceptedKeys_including",
+      "expect": "BOUND",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data",
+        "acceptedKeys": [
+          "1IG2tMH7J2wbJZnOf8LJzQitKf7LMvoAElsuDMVM54Y"
+        ]
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xd55fb43f464620fb44376944f61a9bb41750267bbd19524b30177c7c6a710315"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0xf7077586ec56e3f5a6b29004d7b3f8e322860beaf948d9e241e007d73382a15189a5fcd8e36f8062a41f6b287f5a9bdf31ebf107f1d4b111a2ad9fa2d12ec50e"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "rotated_policy",
+      "expect": "POLICY_MISMATCH",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data",
+        "policyObject": {
+          "intentBinding": {
+            "comparisons": [
+              [
+                "resource",
+                "resource",
+                "equals"
+              ]
+            ]
+          }
+        }
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xd55fb43f464620fb44376944f61a9bb41750267bbd19524b30177c7c6a710315"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0xf7077586ec56e3f5a6b29004d7b3f8e322860beaf948d9e241e007d73382a15189a5fcd8e36f8062a41f6b287f5a9bdf31ebf107f1d4b111a2ad9fa2d12ec50e"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "permit2_requirements",
+      "expect": "PERMIT2_UNSUPPORTED",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xd55fb43f464620fb44376944f61a9bb41750267bbd19524b30177c7c6a710315"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0xf7077586ec56e3f5a6b29004d7b3f8e322860beaf948d9e241e007d73382a15189a5fcd8e36f8062a41f6b287f5a9bdf31ebf107f1d4b111a2ad9fa2d12ec50e"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2",
+            "assetTransferMethod": "permit2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "spoofed_permit2Authorization",
+      "expect": "SPOOFED_PERMIT2",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xd55fb43f464620fb44376944f61a9bb41750267bbd19524b30177c7c6a710315"
+            },
+            "permit2Authorization": {
+              "nonce": "1"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0xf7077586ec56e3f5a6b29004d7b3f8e322860beaf948d9e241e007d73382a15189a5fcd8e36f8062a41f6b287f5a9bdf31ebf107f1d4b111a2ad9fa2d12ec50e"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "v1_payload",
+      "expect": "UNSUPPORTED_VERSION",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 1,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xd55fb43f464620fb44376944f61a9bb41750267bbd19524b30177c7c6a710315"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0xf7077586ec56e3f5a6b29004d7b3f8e322860beaf948d9e241e007d73382a15189a5fcd8e36f8062a41f6b287f5a9bdf31ebf107f1d4b111a2ad9fa2d12ec50e"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "phase_before_handler",
+      "expect": "BOUND",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xd55fb43f464620fb44376944f61a9bb41750267bbd19524b30177c7c6a710315"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0xf7077586ec56e3f5a6b29004d7b3f8e322860beaf948d9e241e007d73382a15189a5fcd8e36f8062a41f6b287f5a9bdf31ebf107f1d4b111a2ad9fa2d12ec50e"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {},
+        "phase": "before-handler"
+      }
+    },
+    {
+      "name": "phase_after_handler",
+      "expect": "BOUND",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xd55fb43f464620fb44376944f61a9bb41750267bbd19524b30177c7c6a710315"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0xf7077586ec56e3f5a6b29004d7b3f8e322860beaf948d9e241e007d73382a15189a5fcd8e36f8062a41f6b287f5a9bdf31ebf107f1d4b111a2ad9fa2d12ec50e"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {},
+        "phase": "after-handler"
+      }
+    },
+    {
+      "name": "phase_cancel",
+      "expect": "BOUND",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xd55fb43f464620fb44376944f61a9bb41750267bbd19524b30177c7c6a710315"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0xf7077586ec56e3f5a6b29004d7b3f8e322860beaf948d9e241e007d73382a15189a5fcd8e36f8062a41f6b287f5a9bdf31ebf107f1d4b111a2ad9fa2d12ec50e"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {},
+        "phase": "cancel"
+      }
+    },
+    {
+      "name": "facilitator_context",
+      "expect": "BOUND",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "payload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xd55fb43f464620fb44376944f61a9bb41750267bbd19524b30177c7c6a710315"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0xf7077586ec56e3f5a6b29004d7b3f8e322860beaf948d9e241e007d73382a15189a5fcd8e36f8062a41f6b287f5a9bdf31ebf107f1d4b111a2ad9fa2d12ec50e"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "own_proto_signed",
+      "expect": "BOUND",
+      "gate": {
+        "mode": "enforce",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0x57d91debc628774ea989c558a9a696c1ae0389d88b2e157b2acce748ca2d4e2f"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "__proto__": {
+                    "own": true
+                  },
+                  "signature": "0x656525db0b490521333bb95e6693ecd2f958334a72a3608fb971f1ac8d32e34052747abc5ea38351a8100f984f198b05114e279e756c416382ceb5976b768d04"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    },
+    {
+      "name": "shadow_tampered_signature",
+      "expect": "BAD_SIGNATURE",
+      "gate": {
+        "mode": "shadow",
+        "now": 1798300060,
+        "requestedUrl": "https://seller.example/data"
+      },
+      "context": {
+        "paymentPayload": {
+          "x402Version": 2,
+          "accepted": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "amount": "10000",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "name": "USD Coin",
+              "version": "2"
+            }
+          },
+          "payload": {
+            "signature": "0xdead",
+            "authorization": {
+              "from": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "to": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1798300300",
+              "nonce": "0xd55fb43f464620fb44376944f61a9bb41750267bbd19524b30177c7c6a710315"
+            }
+          },
+          "resource": {
+            "url": "https://seller.example/data"
+          },
+          "extensions": {
+            "precheck": {
+              "info": {
+                "receipt": {
+                  "version": "1",
+                  "mode": "receipt_first_eip3009_nonce",
+                  "issuer": "https://checker.example",
+                  "payer": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+                  "resource": "https://seller.example/data",
+                  "termsHash": "0x47dd87c1c4143b75a34af8b5396df3dd08548489f7b62bcb62ab70945cea98f7",
+                  "verdict": "approve",
+                  "standing": {
+                    "outcome": "pass"
+                  },
+                  "intentBinding": {
+                    "outcome": "pass",
+                    "policyVersion": "sha256:f7ab5574a9659b916c83c0066a557546ee5c9c0ff1eecfd07fa84bacefc4cf43"
+                  },
+                  "payToProof": {
+                    "outcome": "absent"
+                  },
+                  "checkedAt": 1798300000,
+                  "expiry": 1798300300,
+                  "alg": "Ed25519",
+                  "keyId": "gate-test-key",
+                  "signature": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "payTo": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "amount": "10000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "declaredExtensions": {
+          "precheck": {
+            "info": {
+              "supportedModes": [
+                "receipt_first_eip3009_nonce"
+              ],
+              "required": false
+            },
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "transportContext": {}
+      }
+    }
+  ]
+}

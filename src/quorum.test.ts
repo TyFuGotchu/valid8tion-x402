@@ -47,11 +47,7 @@ function unsignedArtifact(artifactId = "v8liab_quorum_test") {
 }
 
 function signArtifact(artifact: Record<string, unknown>, key: KeyObject): string {
-  const unsigned: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(artifact)) {
-    if (k === "signature") continue;
-    unsigned[k] = v;
-  }
+  const { signature: _signature, ...unsigned } = artifact;
   return cryptoSign(null, Buffer.from(canonicalizeJcs(unsigned), "utf8"), key).toString("base64url");
 }
 
@@ -271,6 +267,53 @@ describe("valid8.quorum.v1 offline verification", () => {
       .update(canonicalizeJcs(unsignedArtifact("v8liab_hash")), "utf8")
       .digest("hex")}`;
     expect(computeQuorumArtifactHash(artifact)).toBe(expected);
+  });
+
+  it("includes an own __proto__ artifact field in the JCS artifact hash and signature", () => {
+    const k1 = makeKey();
+    const artifact: Record<string, unknown> = unsignedArtifact("v8liab_proto");
+    Object.defineProperty(artifact, "__proto__", {
+      value: { own: true },
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
+    const { signature: _signature, ...unsigned } = artifact;
+    const expected = `sha256:${createHash("sha256")
+      .update(canonicalizeJcs(unsigned), "utf8")
+      .digest("hex")}`;
+    expect(computeQuorumArtifactHash(artifact)).toBe(expected);
+    expect(canonicalizeJcs(unsigned)).toContain('"__proto__"');
+    const signature = signatureFor("w1", artifact, k1);
+    const makeBundle = (artifactValue: Record<string, unknown>) => ({
+      version: QUORUM_VERSION,
+      decisionId: "v8liab_proto",
+      artifactHash: expected,
+      artifact: artifactValue,
+      threshold: 1,
+      signatures: [signature],
+    });
+    const valid = verifyQuorumBundle(makeBundle(artifact), [witness("w1", k1)]);
+    expect(valid.valid).toBe(true);
+    expect(valid.validSignaturesCount).toBe(1);
+
+    const tampered: Record<string, unknown> = {};
+    for (const key of Object.keys(artifact)) {
+      Object.defineProperty(tampered, key, {
+        value: artifact[key],
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
+    }
+    Object.defineProperty(tampered, "__proto__", {
+      value: { changed: true },
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
+    const bad = verifyQuorumBundle(makeBundle(tampered), [witness("w1", k1)]);
+    expect(bad.error).toBe("artifact_hash_mismatch");
   });
 
   it("fetchQuorumBundle reads the public endpoint and throws on non-200", async () => {

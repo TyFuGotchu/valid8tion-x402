@@ -1,6 +1,6 @@
 {
   "name": "valid8tion-x402",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "description": "Drop-in x402 pre-payment circuit breaker and co-signed Valid8tion delivery receipts for Base.",
   "homepage": "https://quicksilveralgo.com/valid8",
   "repository": {
@@ -79,6 +79,17 @@
         "default": "./dist/cjs/receipt-first-v2.js"
       },
       "default": "./dist/receipt-first-v2.js"
+    },
+    "./precheck-gate": {
+      "import": {
+        "types": "./dist/precheck-gate.d.ts",
+        "default": "./dist/precheck-gate.js"
+      },
+      "require": {
+        "types": "./dist/cjs/precheck-gate.d.ts",
+        "default": "./dist/cjs/precheck-gate.js"
+      },
+      "default": "./dist/precheck-gate.js"
     }
   },
   "files": [

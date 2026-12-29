@@ -254,11 +254,8 @@ export async function verifyLiabilityArtifact(
 
   let payload: Buffer | null = null;
   try {
-    const unsigned: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(artifact)) {
-      if (key === "signature") continue;
-      unsigned[key] = value;
-    }
+    // Object rest copies own enumerable keys, including an own "__proto__" key.
+    const { signature: _signature, ...unsigned } = artifact;
     payload = Buffer.from(canonicalizeJcs(unsigned), "utf8");
   } catch {
     payload = null;
