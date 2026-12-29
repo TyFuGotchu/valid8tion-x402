@@ -4,6 +4,11 @@
 
 Drop-in x402 pre-payment circuit breaker, Spend Guard, async Rail Risk telemetry, and co-signed Valid8tion delivery receipts across EVM and Solana networks.
 
+## 0.7.1: Mode 1 receipt-first conformance at 93/93
+
+- Vendored fixtures updated to suite commit `2935add86600de31d8b7d6bf069557557cdff085`: 81 `vectors.json` cases plus 12 `buyer_list.json` cases, 93/93 total.
+- `verifyReceiptFirstV2` now checks `issuer` as a WHATWG https origin, includes own `__proto__` keys in the receipt digest, fails closed on absent or empty authorization fields, and checks `AUTHORIZATION_OUTLIVES_RECEIPT` before `OUTSIDE_RECEIPT_WINDOW`.
+
 ## 0.7.0: multi-witness quorum verification and universal liability enforcement
 
 ### Verify a `valid8.quorum.v1` witness bundle offline
@@ -118,7 +123,7 @@ Both examples verify the Phase 1 EIP-712 `ClearancePass`: domain `name: "Valid8K
 
 ## 0.5.4: x402 receipt-first v2 conformance verifier
 
-`verifyReceiptFirstV2(input)` implements the frozen x402 `#4932` Mode 1 receipt-first rules: strict RFC 8785 JCS, mandatory explicit `alg`, Ed25519 over the raw 32-byte receipt digest with issuer JWKS lookup, content-addressed `intentBinding.policyVersion` (`sha256:<hex>`), `payToProof` outcomes, Public Suffix List owner isolation with the default `*` rule, and the buyer `acceptedKeys` allowlist evaluated last. JCS rejects non-finite numbers, numbers with an absolute value at or above `2^53`, and unpaired UTF-16 surrogates; object keys sort by UTF-16 code units and valid non-ASCII keys are allowed. Missing, null, or empty `authorization.validBefore` values return `AUTHORIZATION_OUTLIVES_RECEIPT`; non-integer values return `EXPIRED`; non-canonical receipt or accepted terms return `NOT_CANONICAL` between `WRONG_MODE` and `NONCE_NOT_RECEIPT_DIGEST`. The package vendors the pinned 69+12 fixtures for suite commit `0e150b912b7bdfe7c47b142d7235dd9ddd62bed9` and passes 81/81 cases. The ZeroDev Kernel ERC-7579 hook example is in `examples/zerodev-kernel-hook/`.
+`verifyReceiptFirstV2(input)` implements the frozen x402 `#4932` Mode 1 receipt-first rules: strict RFC 8785 JCS, mandatory explicit `alg`, Ed25519 over the raw 32-byte receipt digest with issuer JWKS lookup, content-addressed `intentBinding.policyVersion` (`sha256:<hex>`), `payToProof` outcomes, Public Suffix List owner isolation with the default `*` rule, and the buyer `acceptedKeys` allowlist evaluated last. JCS rejects non-finite numbers, numbers with an absolute value at or above `2^53`, and unpaired UTF-16 surrogates; object keys sort by UTF-16 code units and valid non-ASCII keys are allowed. Missing, null, or empty `authorization.validBefore` values return `AUTHORIZATION_OUTLIVES_RECEIPT`; non-integer values return `EXPIRED`; non-canonical receipt or accepted terms return `NOT_CANONICAL` between `WRONG_MODE` and `NONCE_NOT_RECEIPT_DIGEST`. The package vendors the pinned 81+12 fixtures for suite commit `2935add86600de31d8b7d6bf069557557cdff085` and passes 93/93 cases. The ZeroDev Kernel ERC-7579 hook example is in `examples/zerodev-kernel-hook/`.
 
 ```ts
 import { verifyReceiptFirstV2 } from "valid8tion-x402";

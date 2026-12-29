@@ -22,13 +22,13 @@ function loadCases(file: string): VectorCase[] {
   return (JSON.parse(raw) as { cases: VectorCase[] }).cases;
 }
 
-describe("x402 receipt-first v2 conformance (suite 0e150b9, 81/81 Mode 1)", () => {
+describe("x402 receipt-first v2 conformance (suite 2935add, 93/93 Mode 1)", () => {
   const vectors = loadCases("vectors.json");
   const buyerList = loadCases("buyer_list.json");
 
-  it("pins the vendored fixtures to suite commit 0e150b912b7bdfe7c47b142d7235dd9ddd62bed9", () => {
+  it("pins the vendored fixtures to suite commit 2935add86600de31d8b7d6bf069557557cdff085", () => {
     const expected: Record<string, string> = {
-      "vectors.json": "47d59a04af66994c1e67450006f8c880b895c9770ad5e83c84fd885483346a41",
+      "vectors.json": "aa951402cd3a0a462e3997e01aa180ad1e24c5ce031d8f8c4288733d1f3fd431",
       "buyer_list.json": "fc33a78a82adab436aef992344607e2dbaf1a44a4c8d5422f99adc794ed97792",
     };
     for (const [file, digest] of Object.entries(expected)) {
@@ -37,7 +37,7 @@ describe("x402 receipt-first v2 conformance (suite 0e150b9, 81/81 Mode 1)", () =
     }
   });
 
-  it("vectors.json: 69 / 69 PASS", () => {
+  it("vectors.json: 81 / 81 PASS", () => {
     let passed = 0;
     const failures: string[] = [];
     for (const testCase of vectors) {
@@ -53,8 +53,8 @@ describe("x402 receipt-first v2 conformance (suite 0e150b9, 81/81 Mode 1)", () =
     }
     console.log(`vectors.json: ${passed} / ${vectors.length} PASS`);
     expect(failures).toEqual([]);
-    expect(passed).toBe(69);
-    expect(vectors).toHaveLength(69);
+    expect(passed).toBe(81);
+    expect(vectors).toHaveLength(81);
   });
 
   it("buyer_list.json: 12 / 12 PASS", () => {
@@ -74,6 +74,7 @@ describe("x402 receipt-first v2 conformance (suite 0e150b9, 81/81 Mode 1)", () =
     expect(failures).toEqual([]);
     expect(passed).toBe(12);
     expect(buyerList).toHaveLength(12);
+    expect(vectors.length + buyerList.length).toBe(93);
   });
 
   it("returns AUTHORIZATION_OUTLIVES_RECEIPT for missing, null, or empty authorization.validBefore", () => {

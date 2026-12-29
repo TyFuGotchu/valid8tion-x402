@@ -1,6 +1,6 @@
 {
   "name": "valid8tion-x402",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Drop-in x402 pre-payment circuit breaker and co-signed Valid8tion delivery receipts for Base.",
   "homepage": "https://quicksilveralgo.com/valid8",
   "repository": {

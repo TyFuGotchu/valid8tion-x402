@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.1
+
+- Updated the vendored Mode 1 receipt-first fixtures to `babyblueviper1/invinoveritas` commit `2935add86600de31d8b7d6bf069557557cdff085`: 93/93 cases (81 in `vectors.json`, SHA-256 `aa951402cd3a0a462e3997e01aa180ad1e24c5ce031d8f8c4288733d1f3fd431`; 12 in `buyer_list.json`, SHA-256 `fc33a78a82adab436aef992344607e2dbaf1a44a4c8d5422f99adc794ed97792`).
+- `verifyReceiptFirstV2` now validates `issuer` with WHATWG URL parsing: it must be a string and parse with `protocol === "https:"` and `origin === issuer`. Non-canonical IPv6 or IPv4 spellings, default or out-of-range ports, userinfo, trailing path/query/fragment/backslash, encoded or Unicode hosts, and non-string issuers return `ISSUER_NOT_ORIGIN`.
+- The receipt digest copy now uses object rest, so every own field except `signature` is included, including own `__proto__` keys. `computeReceiptFirstDigest` and verification use the same helper.
+- Authorization field matching now fails closed: absent, null, or empty values on either side of nonce, from, to, or value match nothing. Value and amount compare case-insensitively, and numbers are still accepted.
+- `AUTHORIZATION_OUTLIVES_RECEIPT` is now evaluated before receipt-window checks when expiry is unparseable or `validBefore` is above expiry; unparseable `checkedAt` or `settledAt` returns `OUTSIDE_RECEIPT_WINDOW` after that.
+
 ## 0.7.0
 
 - Added `verifyQuorumBundle(bundle, signersDocOrWitnesses, options?)` for offline verification of `valid8.quorum.v1` multi-witness bundles. It verifies the RFC 8785 JCS artifact hash, resolves witness public keys strictly from the supplied active witness registry, deduplicates by witness ID and public key, and returns `{ valid, quorumMet, validSignaturesCount, requiredThreshold, verifiedWitnessIds, rejectedSignatures, artifactHash, decisionId, error? }`.

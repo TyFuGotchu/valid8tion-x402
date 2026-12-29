@@ -250,17 +250,18 @@ export function jcsDigest(value: unknown): string {
 
 export const computeJcsDigest = jcsDigest;
 
+/** Receipt fields without signature, keeping own keys such as "__proto__" via object rest. */
+function receiptWithoutSignature(receipt: Record<string, unknown>): Record<string, unknown> {
+  const { signature: _signature, ...rest } = receipt;
+  return rest;
+}
+
 /** 0x + SHA-256(JCS(receipt without signature)). The digest is always rebuilt from fields. */
 export function computeReceiptFirstDigest(receipt: Record<string, unknown>): string {
   if (!receipt || typeof receipt !== "object" || Array.isArray(receipt)) {
     throw new JcsCanonicalizationError("A receipt object is required.");
   }
-  const copy: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(receipt)) {
-    if (key === "signature") continue;
-    copy[key] = value;
-  }
-  return jcsDigest(copy);
+  return jcsDigest(receiptWithoutSignature(receipt));
 }
 
 export const receiptFirstDigest = computeReceiptFirstDigest;
@@ -290,6 +291,21 @@ function fullMatch(pattern: RegExp, value: string): boolean {
 
 function lower(value: unknown): string {
   return String(value ?? "").toLowerCase();
+}
+
+/** Case-insensitive field match. Absent, null and empty values match nothing. */
+function sameField(left: unknown, right: unknown): boolean {
+  if (
+    left === undefined ||
+    left === null ||
+    left === "" ||
+    right === undefined ||
+    right === null ||
+    right === ""
+  ) {
+    return false;
+  }
+  return lower(left) === lower(right);
 }
 
 function dictOutcome(value: unknown): unknown {
@@ -493,24 +509,24 @@ export function verifyReceiptFirstV2(
   let receiptDigest: string;
   let termsHash: string;
   try {
-    const withoutSignature: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(r)) {
-      if (key === "signature") continue;
-      withoutSignature[key] = value;
-    }
-    receiptDigest = jcsDigest(withoutSignature);
+    receiptDigest = jcsDigest(receiptWithoutSignature(r));
     termsHash = jcsDigest(accepted);
   } catch {
     return makeResult("NOT_CANONICAL", issuer, null);
   }
 
-  if (lower(authorization.nonce) !== receiptDigest) {
+  if (!sameField(authorization.nonce, receiptDigest)) {
     return makeResult("NONCE_NOT_RECEIPT_DIGEST", issuer, null);
   }
-  if (
-    typeof r.issuer !== "string" ||
-    !fullMatch(/^https:\/\/([a-z0-9.-]+|\[[0-9a-f:]+\])(:[0-9]+)?$/, r.issuer)
-  ) {
+  if (typeof r.issuer !== "string") {
+    return makeResult("ISSUER_NOT_ORIGIN", issuer, null);
+  }
+  try {
+    const parsedIssuer = new URL(r.issuer);
+    if (parsedIssuer.protocol !== "https:" || parsedIssuer.origin !== r.issuer) {
+      return makeResult("ISSUER_NOT_ORIGIN", issuer, null);
+    }
+  } catch {
     return makeResult("ISSUER_NOT_ORIGIN", issuer, null);
   }
   if (r.alg === undefined || r.alg === null || r.alg === "") {
@@ -546,10 +562,10 @@ export function verifyReceiptFirstV2(
     return makeResult("ISSUER_IS_SELLER", issuer, key.thumbprint);
   }
 
-  if (lower(r.payer) !== lower(authorization.from)) {
+  if (!sameField(r.payer, authorization.from)) {
     return makeResult("PAYER_MISMATCH", issuer, key.thumbprint);
   }
-  if (lower(authorization.to) !== lower(accepted.payTo) || String(authorization.value) !== String(accepted.amount)) {
+  if (!sameField(authorization.to, accepted.payTo) || !sameField(authorization.value, accepted.amount)) {
     return makeResult("PAYMENT_NOT_TERMS", issuer, key.thumbprint);
   }
   if (r.verdict !== "approve") {
@@ -589,13 +605,13 @@ export function verifyReceiptFirstV2(
     return makeResult("EXPIRED", issuer, key.thumbprint);
   }
   const expiry = intValue(r.expiry);
+  if (expiry === null || validBefore > expiry) {
+    return makeResult("AUTHORIZATION_OUTLIVES_RECEIPT", issuer, key.thumbprint);
+  }
   const checkedAt = intValue(r.checkedAt);
   const settledAt = intValue(input.settledAt);
-  if (expiry === null || checkedAt === null || settledAt === null) {
+  if (checkedAt === null || settledAt === null) {
     return makeResult("OUTSIDE_RECEIPT_WINDOW", issuer, key.thumbprint);
-  }
-  if (validBefore > expiry) {
-    return makeResult("AUTHORIZATION_OUTLIVES_RECEIPT", issuer, key.thumbprint);
   }
   if (!(checkedAt <= settledAt && settledAt <= expiry)) {
     return makeResult("OUTSIDE_RECEIPT_WINDOW", issuer, key.thumbprint);
