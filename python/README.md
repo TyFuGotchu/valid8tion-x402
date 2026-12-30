@@ -9,6 +9,13 @@ Pre-payment liveness circuit breaker and trust layer SDK for Base AI agents and 
 - Weekly live report: https://quicksilveralgo.com/valid8/reports/weekly
 - Package page (after PyPI publish): https://pypi.org/project/valid8tion-x402/
 
+## 0.9.2: conformance at 137/137 and pre-signing window helper
+
+Version 0.9.2 follows the Mode 1 receipt-first suite at commit `1955161f0ea86e5605452d4e8fda727560ac2883` with 137/137 cases (`vectors.json` `0d1f5e9b…` 117, `buyer_list.json` `198a84c5…` 16, `policy_fetch.json` `48b65caf…` 4).
+
+- `check_authorization_window_before_signing({ "now", "expectedSettlementLatency", "validBefore" })` returns whether `now + expectedSettlementLatency < validBefore`. The latency defaults to one Base block time (2 seconds; `BASE_BLOCK_TIME_SECONDS` and `DEFAULT_EXPECTED_SETTLEMENT_LATENCY_SECONDS`). A latency below the minimum is raised to the minimum. Missing, malformed, negative, fractional or non-finite inputs return `False`. This is a client rule and adds no result code.
+- A present, non-null, non-array `acceptedKeys` value returns `ISSUER_NOT_ALLOWED` and does not raise. After settlement, `settledAt` of positive or negative infinity returns `OUTSIDE_RECEIPT_WINDOW`. Before settlement, `now` of positive infinity returns `OUTSIDE_RECEIPT_WINDOW`; `now` of negative infinity does not fail the upper bound. `NaN` stays `MISSING_FIELD`.
+
 ## 0.9.0: receipt-first v2, precheck gate and delivery evidence
 
 Version 0.9.0 ports the TypeScript receipt-first v2 verifier, the offline precheck gate and signed delivery evidence. All 0.3.0 exports and tests are kept. `cryptography` is required for Ed25519 verification.

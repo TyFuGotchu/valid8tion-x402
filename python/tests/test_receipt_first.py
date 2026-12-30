@@ -30,10 +30,9 @@ class ReceiptFirstTests(unittest.TestCase):
         import hashlib
 
         self.hashes = {
-            "vectors.json": "319c7c44917dd27dad38b4aa5db861903a86a039d43ae3110151861dbc14df5d",
-            "buyer_list.json": "fc33a78a82adab436aef992344607e2dbaf1a44a4c8d5422f99adc794ed97792",
+            "vectors.json": "0d1f5e9ba1c4b8d47800458e45a3942e189a3608493089dc05812e851622fdc0",
+            "buyer_list.json": "198a84c57a786e755837ee365e8b31e58e6b5ea294cd0dc1063e01ecedb40c79",
             "policy_fetch.json": "48b65caf5572137b7f1fe7314616bc157775c69269659217cc9c2205c8d2bc45",
-            "proposed.json": "56865cb7327b94ccc3547729d0786c1b3d00e5a4fe83363ae032a595f48a676e",
         }
         for name, digest in self.hashes.items():
             raw = (FIXTURES / name).read_bytes()
@@ -43,20 +42,19 @@ class ReceiptFirstTests(unittest.TestCase):
         return json.loads((FIXTURES / name).read_text(encoding="utf-8"))["cases"]
 
     def test_fixture_hashes_unchanged(self):
-        self.assertEqual(len(self.load("vectors.json")), 109)
-        self.assertEqual(len(self.load("buyer_list.json")), 12)
+        self.assertEqual(len(self.load("vectors.json")), 117)
+        self.assertEqual(len(self.load("buyer_list.json")), 16)
         self.assertEqual(len(self.load("policy_fetch.json")), 4)
-        self.assertEqual(len(self.load("proposed.json")), 6)
         self.assertEqual(
             len(self.load("vectors.json"))
             + len(self.load("buyer_list.json"))
             + len(self.load("policy_fetch.json")),
-            125,
+            137,
         )
 
-    def test_131_cases_pass(self):
+    def test_137_cases_pass(self):
         total = 0
-        for name in ("vectors.json", "buyer_list.json", "policy_fetch.json", "proposed.json"):
+        for name in ("vectors.json", "buyer_list.json", "policy_fetch.json"):
             for case in self.load(name):
                 result = verify_receipt_first_v2(case)
                 self.assertEqual(result["result"], case["expect"], name + "/" + case["name"])
@@ -64,7 +62,7 @@ class ReceiptFirstTests(unittest.TestCase):
                 self.assertEqual(result["ok"], result["result"] == "BOUND")
                 self.assertEqual(result["bound"], result["result"] == "BOUND")
                 total += 1
-        self.assertEqual(total, 131)
+        self.assertEqual(total, 137)
 
     def test_pre_settlement_time_rules(self):
         base = next(c for c in self.load("vectors.json") if c["expect"] == "BOUND")
@@ -193,7 +191,7 @@ class ReceiptFirstTests(unittest.TestCase):
             ("value_too_large_as_a_number", "PAYMENT_NOT_TERMS"),
             ("value_large_as_a_string", "BOUND"),
         ):
-            case = next(c for c in self.load("proposed.json") if c["name"] == name)
+            case = next(c for c in self.load("vectors.json") if c["name"] == name)
             self.assertEqual(verify_receipt_first_v2(case)["result"], expected)
         for huge in (2 ** 53, 2 ** 53 + 1, -(2 ** 53), float("inf"), float("nan")):
             mutated = json.loads(json.dumps(base))

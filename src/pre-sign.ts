@@ -6,6 +6,11 @@
 export const BASE_CHAIN = "eip155:8453";
 export const BASE_USDC = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913";
 
+/** One Base block time in seconds. */
+export const BASE_BLOCK_TIME_SECONDS = 2;
+/** Default expected settlement latency in seconds: one Base block time. */
+export const DEFAULT_EXPECTED_SETTLEMENT_LATENCY_SECONDS = BASE_BLOCK_TIME_SECONDS;
+
 export type PreSignDecision = "allow" | "allow_with_approval" | "require_approval" | "deny";
 
 export type PreSignReasonCode =
@@ -132,4 +137,50 @@ export function evaluatePreSignChallenge(
   if (deny) return { decision: "deny", reasonCodes, matched: chosen };
   if (advisory) return { decision: "require_approval", reasonCodes, matched: chosen };
   return { decision: "allow", reasonCodes, matched: chosen };
+}
+
+export interface AuthorizationWindowBeforeSigningInput {
+  /** Current UNIX time in whole seconds. */
+  now: number;
+  /** Whole seconds; defaults to one Base block time. Values below the minimum are raised to it. */
+  expectedSettlementLatency?: number;
+  /** authorization.validBefore in whole UNIX seconds. */
+  validBefore: number;
+}
+
+function wholeNonNegative(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isFinite(value) &&
+    Number.isInteger(value) &&
+    value >= 0 &&
+    value <= Number.MAX_SAFE_INTEGER
+  );
+}
+
+/**
+ * Client-side pre-signing window rule: requires now + expectedSettlementLatency < validBefore.
+ * Missing, malformed, negative, fractional or non-finite inputs return false. A latency below
+ * the minimum (one Base block time, 2 seconds) is raised to the minimum.
+ */
+export function checkAuthorizationWindowBeforeSigning(
+  input: AuthorizationWindowBeforeSigningInput | null | undefined
+): boolean {
+  try {
+    if (!input || typeof input !== "object" || Array.isArray(input)) return false;
+    const now = input.now;
+    const validBefore = input.validBefore;
+    if (!wholeNonNegative(now) || !wholeNonNegative(validBefore)) return false;
+    const rawLatency = input.expectedSettlementLatency;
+    let latency: number;
+    if (rawLatency === undefined) {
+      latency = DEFAULT_EXPECTED_SETTLEMENT_LATENCY_SECONDS;
+    } else {
+      if (!wholeNonNegative(rawLatency)) return false;
+      latency = Math.max(rawLatency, BASE_BLOCK_TIME_SECONDS);
+    }
+    return now + latency < validBefore;
+  } catch {
+    return false;
+  }
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.2
+
+- Mode 1 conformance suite pinned to `1955161f0ea86e5605452d4e8fda727560ac2883` (`babyblueviper1/invinoveritas`, `examples/payment-receipt/receipt-first`) at 137/137 cases: 117 `vectors.json` SHA-256 `0d1f5e9ba1c4b8d47800458e45a3942e189a3608493089dc05812e851622fdc0`; 16 `buyer_list.json` SHA-256 `198a84c57a786e755837ee365e8b31e58e6b5ea294cd0dc1063e01ecedb40c79`; 4 `policy_fetch.json` SHA-256 `48b65caf5572137b7f1fe7314616bc157775c69269659217cc9c2205c8d2bc45`. The six former `proposed.json` cases are inside `vectors.json`, and `proposed.json` is removed. No verifier behavior changes for 0.9.1 inputs; the round 8 rules pass the new vectors. The gate stays at 54/54. In the gate, non-array `acceptedKeys` options keep the 0.9.1 configuration error `GATE_ERROR`; the verifier input returns `ISSUER_NOT_ALLOWED`.
+- Added the client-side pre-signing window helper `checkAuthorizationWindowBeforeSigning({ now, expectedSettlementLatency, validBefore })` in TypeScript and `check_authorization_window_before_signing` in Python. It returns whether `now + expectedSettlementLatency < validBefore`. The latency defaults to one Base block time (2 seconds), and a latency below the minimum is raised to the minimum. Missing, malformed, negative, fractional or non-finite inputs return false. This adds no result code and does not change the verifier.
+
 ## 0.9.1
 
 - Non-finite `settledAt` is outside the receipt window; pre-settlement `now` applies only the upper bound (`-Infinity` is `BOUND`, `+Infinity` is `OUTSIDE_RECEIPT_WINDOW`), matching the reference checkers; non-array `acceptedKeys` vectors. `NaN` stays `MISSING_FIELD`.

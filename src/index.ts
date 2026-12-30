@@ -373,8 +373,12 @@ export {
 } from "./spend-guard.js";
 export {
   evaluatePreSignChallenge,
+  checkAuthorizationWindowBeforeSigning,
   BASE_CHAIN,
   BASE_USDC,
+  BASE_BLOCK_TIME_SECONDS,
+  DEFAULT_EXPECTED_SETTLEMENT_LATENCY_SECONDS,
+  type AuthorizationWindowBeforeSigningInput,
   type PreSignDecision,
   type PreSignReasonCode,
   type PreSignAccept,

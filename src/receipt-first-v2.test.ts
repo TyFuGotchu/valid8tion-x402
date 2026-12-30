@@ -27,18 +27,16 @@ function loadCases(file: string): VectorCase[] {
   return (JSON.parse(raw) as { cases: VectorCase[] }).cases;
 }
 
-describe("x402 receipt-first v2 conformance (suite 3282f25, 109 + 12 + 4 Mode 1, plus 6 proposed)", () => {
+describe("x402 receipt-first v2 conformance (suite 1955161, 117 + 16 + 4 Mode 1)", () => {
   const vectors = loadCases("vectors.json");
   const buyerList = loadCases("buyer_list.json");
   const policyFetch = loadCases("policy_fetch.json");
-  const proposed = loadCases("proposed.json");
 
-  it("pins the vendored fixtures to suite commit 3282f25617e236460fcae8831b8d3b1e2ad1264c", () => {
+  it("pins the vendored fixtures to suite commit 1955161f0ea86e5605452d4e8fda727560ac2883", () => {
     const expected: Record<string, string> = {
-      "vectors.json": "319c7c44917dd27dad38b4aa5db861903a86a039d43ae3110151861dbc14df5d",
-      "buyer_list.json": "fc33a78a82adab436aef992344607e2dbaf1a44a4c8d5422f99adc794ed97792",
+      "vectors.json": "0d1f5e9ba1c4b8d47800458e45a3942e189a3608493089dc05812e851622fdc0",
+      "buyer_list.json": "198a84c57a786e755837ee365e8b31e58e6b5ea294cd0dc1063e01ecedb40c79",
       "policy_fetch.json": "48b65caf5572137b7f1fe7314616bc157775c69269659217cc9c2205c8d2bc45",
-      "proposed.json": "56865cb7327b94ccc3547729d0786c1b3d00e5a4fe83363ae032a595f48a676e",
     };
     for (const [file, digest] of Object.entries(expected)) {
       const raw = readFileSync(new URL(`../test-fixtures/receipt-first/${file}`, import.meta.url));
@@ -46,7 +44,7 @@ describe("x402 receipt-first v2 conformance (suite 3282f25, 109 + 12 + 4 Mode 1,
     }
   });
 
-  it("vectors.json: 109 / 109 PASS", () => {
+  it("vectors.json: 117 / 117 PASS", () => {
     let passed = 0;
     const failures: string[] = [];
     for (const testCase of vectors) {
@@ -62,11 +60,11 @@ describe("x402 receipt-first v2 conformance (suite 3282f25, 109 + 12 + 4 Mode 1,
     }
     console.log(`vectors.json: ${passed} / ${vectors.length} PASS`);
     expect(failures).toEqual([]);
-    expect(passed).toBe(109);
-    expect(vectors).toHaveLength(109);
+    expect(passed).toBe(117);
+    expect(vectors).toHaveLength(117);
   });
 
-  it("buyer_list.json: 12 / 12 PASS", () => {
+  it("buyer_list.json: 16 / 16 PASS", () => {
     let passed = 0;
     const failures: string[] = [];
     for (const testCase of buyerList) {
@@ -81,8 +79,8 @@ describe("x402 receipt-first v2 conformance (suite 3282f25, 109 + 12 + 4 Mode 1,
     console.log(`buyer_list.json: ${passed} / ${buyerList.length} PASS`);
     console.log(`Total: ${vectors.length + buyerList.length} / ${vectors.length + buyerList.length} PASS`);
     expect(failures).toEqual([]);
-    expect(passed).toBe(12);
-    expect(buyerList).toHaveLength(12);
+    expect(passed).toBe(16);
+    expect(buyerList).toHaveLength(16);
   });
 
   it("policy_fetch.json: 4 / 4 PASS", () => {
@@ -108,30 +106,7 @@ describe("x402 receipt-first v2 conformance (suite 3282f25, 109 + 12 + 4 Mode 1,
     expect(failures).toEqual([]);
     expect(passed).toBe(4);
     expect(policyFetch).toHaveLength(4);
-    expect(vectors.length + buyerList.length + policyFetch.length).toBe(125);
-  });
-
-  it("proposed.json: 6 / 6 PASS", () => {
-    let passed = 0;
-    const failures: string[] = [];
-    for (const testCase of proposed) {
-      const result = verifyReceiptFirstV2(testCase);
-      if (result.result === testCase.expect) {
-        passed += 1;
-      } else {
-        failures.push(`${testCase.name}: expected ${testCase.expect}, got ${result.result}`);
-      }
-      if (testCase.expect !== "BOUND") {
-        expect(result.ok).toBe(false);
-        expect(result.bound).toBe(false);
-      }
-    }
-    expect(failures).toEqual([]);
-    expect(passed).toBe(6);
-    expect(proposed).toHaveLength(6);
-    expect(
-      vectors.length + buyerList.length + policyFetch.length + proposed.length
-    ).toBe(131);
+    expect(vectors.length + buyerList.length + policyFetch.length).toBe(137);
   });
 
   it("returns AUTHORIZATION_OUTLIVES_RECEIPT for missing, null, or empty authorization.validBefore", () => {
@@ -574,11 +549,11 @@ describe("x402 receipt-first v2 conformance (suite 3282f25, 109 + 12 + 4 Mode 1,
         [key: string]: unknown;
       };
     for (const name of ["value_rounds_to_amount", "value_too_large_as_a_number"]) {
-      const valueCase = proposed.find((testCase) => testCase.name === name);
+      const valueCase = vectors.find((testCase) => testCase.name === name);
       expect(valueCase, name).toBeDefined();
       expect(verifyReceiptFirstV2(valueCase!).result, name).toBe("PAYMENT_NOT_TERMS");
     }
-    const stringValueCase = proposed.find((testCase) => testCase.name === "value_large_as_a_string");
+    const stringValueCase = vectors.find((testCase) => testCase.name === "value_large_as_a_string");
     expect(stringValueCase).toBeDefined();
     expect(verifyReceiptFirstV2(stringValueCase!).result).toBe("BOUND");
     // A decimal string amount still compares as text.

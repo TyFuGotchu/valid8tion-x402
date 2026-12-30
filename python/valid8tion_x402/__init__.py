@@ -39,6 +39,11 @@ from .precheck_gate import (
     validate_extensions,
     validate_precheck_extensions,
 )
+from .pre_sign import (
+    BASE_BLOCK_TIME_SECONDS,
+    DEFAULT_EXPECTED_SETTLEMENT_LATENCY_SECONDS,
+    check_authorization_window_before_signing,
+)
 from .receipt_first import (
     JcsCanonicalizationError,
     RECEIPT_FIRST_V2_MODE,
@@ -139,6 +144,9 @@ __all__ = [
     "verify_receipt_first_receipt",
     "verify_receipt_first_v2",
     "verify_receipt_first_v2_pre_settlement",
+    "BASE_BLOCK_TIME_SECONDS",
+    "DEFAULT_EXPECTED_SETTLEMENT_LATENCY_SECONDS",
+    "check_authorization_window_before_signing",
 ]
 
-__version__ = "0.9.1"
+__version__ = "0.9.2"

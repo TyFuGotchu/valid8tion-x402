@@ -130,22 +130,25 @@ async function expectBlocked(
 }
 
 describe("precheck gate Phase 2", () => {
-  it("A. conformance through the gate: all 131 suite cases, with exceptions listed explicitly", async () => {
+  it("A. conformance through the gate: all 137 suite cases, with exceptions listed explicitly", async () => {
     const vectors = loadCases("vectors.json");
     const buyerList = loadCases("buyer_list.json");
     const policyFetch = loadCases("policy_fetch.json");
-    const proposed = loadCases("proposed.json");
-    const all = [...vectors, ...buyerList, ...policyFetch, ...proposed];
-    expect(vectors).toHaveLength(109);
-    expect(buyerList).toHaveLength(12);
+    const all = [...vectors, ...buyerList, ...policyFetch];
+    expect(vectors).toHaveLength(117);
+    expect(buyerList).toHaveLength(16);
     expect(policyFetch).toHaveLength(4);
-    expect(proposed).toHaveLength(6);
-    expect(all).toHaveLength(131);
+    expect(all).toHaveLength(137);
 
-    // The default gate clock has no allowance, so all 131 suite cases match the
+    // The default gate clock has no allowance, so all 137 suite cases match the
     // gate result through the default options. settled_before_check is OUTSIDE_RECEIPT_WINDOW.
     const expectedExceptions: Record<string, { suiteExpect: string; gateExpect: string; reason: string }> = {
       settled_at_is_a_word: { suiteExpect: "MISSING_FIELD", gateExpect: "GATE_ERROR", reason: "invalid clock" },
+      settled_at_minus_infinite: { suiteExpect: "OUTSIDE_RECEIPT_WINDOW", gateExpect: "BOUND", reason: "the gate clock is pre-settlement; -Infinity does not fail the upper bound" },
+      list_is_a_string: { suiteExpect: "ISSUER_NOT_ALLOWED", gateExpect: "GATE_ERROR", reason: "gate option validation requires an array of strings" },
+      list_is_a_number: { suiteExpect: "ISSUER_NOT_ALLOWED", gateExpect: "GATE_ERROR", reason: "gate option validation requires an array of strings" },
+      list_is_true: { suiteExpect: "ISSUER_NOT_ALLOWED", gateExpect: "GATE_ERROR", reason: "gate option validation requires an array of strings" },
+      list_is_an_object: { suiteExpect: "ISSUER_NOT_ALLOWED", gateExpect: "GATE_ERROR", reason: "gate option validation requires an array of strings" },
       settled_at_is_a_string: { suiteExpect: "MISSING_FIELD", gateExpect: "BOUND", reason: "the gate clock is separate" },
       settled_at_is_null: { suiteExpect: "MISSING_FIELD", gateExpect: "OUTSIDE_RECEIPT_WINDOW", reason: "clock 0" },
       context_without_settledAt: { suiteExpect: "MISSING_FIELD", gateExpect: "GATE_ERROR", reason: "invalid clock" },
