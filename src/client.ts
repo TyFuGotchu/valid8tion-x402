@@ -22,6 +22,7 @@ import {
   type NonDeliveryFailureReason,
   type SignedNonDeliveryProof,
 } from "./non-delivery.js";
+import { integratorHeaders } from "./attribution.js";
 import {
   SafeUrlError,
   VALID8_API_TIMEOUT_MS,
@@ -89,6 +90,8 @@ export interface Valid8RequestOptions {
   failClosed?: boolean;
   submitReceipt?: boolean;
   skipHealthCheck?: boolean;
+  /** Integrator id sent as X-Valid8-Integrator on Valid8 API requests. */
+  integrator?: string;
 }
 
 export interface Valid8FetchOptions {
@@ -109,6 +112,8 @@ export interface Valid8FetchOptions {
   /** Opt in to a signed Valid8tionNonDeliveryProof when a paid request fails. Defaults to false. */
   generateNonDeliveryProof?: boolean;
   nonDeliveryProofDefaults?: Valid8NonDeliveryProofDefaults;
+  /** Integrator id sent as X-Valid8-Integrator on Valid8 API requests. */
+  integrator?: string;
 }
 
 export type Valid8Fetch = (
@@ -319,22 +324,24 @@ function evaluateHealth(
 async function fetchAgentHealth(
   agentId: string,
   healthBaseUrl: string,
-  fetchImpl: typeof fetch
+  fetchImpl: typeof fetch,
+  integrator?: string
 ): Promise<AgentHealth> {
   const healthUrl = `${healthBaseUrl}/api/v1/agents/${encodeURIComponent(agentId)}/health`;
+  const headers = { accept: "application/json", ...integratorHeaders(integrator) };
   let response: Response;
   try {
     response = await safeFetch(
       fetchImpl,
       healthUrl,
-      { method: "GET", headers: { accept: "application/json" } },
+      { method: "GET", headers },
       VALID8_API_TIMEOUT_MS
     );
     if (response.status === 404) {
       response = await safeFetch(
         fetchImpl,
         `${healthBaseUrl}/api/v1/agents/${encodeURIComponent(agentId)}`,
-        { method: "GET", headers: { accept: "application/json" } },
+        { method: "GET", headers },
         VALID8_API_TIMEOUT_MS
       );
     }
@@ -456,6 +463,7 @@ interface ProcessReceiptContext {
   verifySettlement?: boolean;
   warn: (warning: Valid8Warning) => void;
   onReceipt?: (result: Valid8ReceiptAttachment) => void;
+  integrator?: string;
 }
 
 async function processReceipt(
@@ -592,7 +600,11 @@ async function processReceipt(
       `${context.baseUrl}/api/x402/receipts`,
       {
         method: "POST",
-        headers: { "content-type": "application/json", accept: "application/json" },
+        headers: {
+          "content-type": "application/json",
+          accept: "application/json",
+          ...integratorHeaders(context.integrator),
+        },
         body: JSON.stringify(payload),
       },
       VALID8_API_TIMEOUT_MS
@@ -693,6 +705,7 @@ interface CircuitBreakerContext {
   healthBaseUrl: string;
   fetchImpl: typeof fetch;
   warn: (warning: Valid8Warning) => void;
+  integrator?: string;
 }
 
 function decodePaymentHeader(response: Response, names: string[]): Record<string, unknown> | null {
@@ -812,7 +825,7 @@ async function runCircuitBreaker(context: CircuitBreakerContext): Promise<void> 
       const lookupResponse = await safeFetch(
         context.fetchImpl,
         lookupUrl,
-        { method: "GET", headers: { accept: "application/json" } },
+        { method: "GET", headers: { accept: "application/json", ...integratorHeaders(context.integrator) } },
         VALID8_API_TIMEOUT_MS
       );
       if (lookupResponse.ok) {
@@ -841,7 +854,7 @@ async function runCircuitBreaker(context: CircuitBreakerContext): Promise<void> 
 
   let health: AgentHealth;
   try {
-    health = await fetchAgentHealth(agentId, context.healthBaseUrl, context.fetchImpl);
+    health = await fetchAgentHealth(agentId, context.healthBaseUrl, context.fetchImpl, context.integrator);
   } catch (caught) {
     const code =
       caught instanceof Valid8CircuitBreakerError ? caught.code : "health_unavailable";
@@ -912,6 +925,8 @@ export interface WithValid8CircuitBreakerOptions {
   onReceipt?: (result: Valid8ReceiptAttachment) => void;
   generateNonDeliveryProof?: boolean;
   nonDeliveryProofDefaults?: Valid8NonDeliveryProofDefaults;
+  /** Integrator id sent as X-Valid8-Integrator on Valid8 API requests. */
+  integrator?: string;
 }
 
 export type Valid8GuardedFetch = (
@@ -1129,6 +1144,7 @@ export function createValid8Fetch(options: Valid8FetchOptions): Valid8Fetch {
         healthBaseUrl,
         fetchImpl,
         warn,
+        integrator: requestOptions.integrator ?? options.integrator,
       });
     }
     const buildNonDeliveryProof = async (
@@ -1201,6 +1217,7 @@ export function createValid8Fetch(options: Valid8FetchOptions): Valid8Fetch {
         verifySettlement: options.verifySettlement,
         warn,
         onReceipt: options.onReceipt,
+        integrator: requestOptions.integrator ?? options.integrator,
       });
     } catch (caught) {
       const message =
@@ -1261,6 +1278,7 @@ export function withValid8CircuitBreaker(
         onReceipt: options.onReceipt,
         generateNonDeliveryProof: options.generateNonDeliveryProof,
         nonDeliveryProofDefaults: options.nonDeliveryProofDefaults,
+        integrator: options.integrator,
       })
     : null;
 
@@ -1296,7 +1314,10 @@ export function withValid8CircuitBreaker(
           agentIds: batchIds,
           healthBaseUrl,
           fetchImpl: underlyingFetch,
-          headers: options.precheckHeaders,
+          headers: {
+            ...(options.precheckHeaders ?? {}),
+            ...integratorHeaders(requestOptions.integrator ?? options.integrator),
+          },
           failClosed,
           minScore,
           warn,
@@ -1323,9 +1344,78 @@ export function withValid8CircuitBreaker(
       healthBaseUrl,
       fetchImpl: underlyingFetch,
       warn,
+      integrator: requestOptions.integrator ?? options.integrator,
     });
     return safeFetch(underlyingFetch, input, init, VALID8_TARGET_TIMEOUT_MS);
   };
+}
+
+/**
+ * Run the buyer pre-payment check for one URL without sending the paid request.
+ * Used by the axios auto-attach helper. Fail-closed by default.
+ */
+export async function precheckValid8Request(
+  url: string,
+  options: WithValid8CircuitBreakerOptions = {},
+  requestOptions: Valid8CircuitBreakerRequestOptions = {}
+): Promise<void> {
+  const targetUrl = typeof url === "string" ? url : inputUrl(url as RequestInfo | URL);
+  const failClosed = requestOptions.failClosed ?? options.failClosed ?? true;
+  const minScore = requestOptions.minScore ?? options.minScore ?? 60;
+  rejectUnsafeTarget(targetUrl, minScore);
+  if (requestOptions.skipHealthCheck) return;
+  const warningHook = options.onWarning ?? options.warn;
+  const warn = (warning: Valid8Warning) => {
+    try {
+      if (warningHook) warningHook(warning);
+      else console.warn(`[valid8tion-x402] ${warning.code}: ${warning.message}`);
+    } catch {
+      // Warning hooks must not affect the caller's request.
+    }
+  };
+  const healthBaseUrl =
+    trimBase(options.healthBaseUrl ?? DEFAULT_HEALTH_BASE_URL) || DEFAULT_HEALTH_BASE_URL;
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const integrator = requestOptions.integrator ?? options.integrator;
+  const rawBatchIds = requestOptions.agentIds ?? options.agentIds;
+  if (options.batch && Array.isArray(rawBatchIds) && rawBatchIds.length > 0) {
+    const batchIds = normalizeAgentIdList(rawBatchIds);
+    if (!batchIds) {
+      const error = new Valid8CircuitBreakerError({
+        code: "agent_unresolved",
+        message: "Could not resolve valid Valid8 agentIds for this request.",
+        minScore,
+        decision: "UNKNOWN",
+      });
+      if (failClosed) throw error;
+      warn({ code: error.code, message: error.message });
+      return;
+    }
+    await runBatchPrecheck({
+      agentIds: batchIds,
+      healthBaseUrl,
+      fetchImpl,
+      headers: {
+        ...(options.precheckHeaders ?? {}),
+        ...integratorHeaders(integrator),
+      },
+      failClosed,
+      minScore,
+      warn,
+    });
+    return;
+  }
+  await runCircuitBreaker({
+    targetUrl,
+    agentId: requestOptions.agentId ?? options.agentId,
+    endpoint: requestOptions.endpoint ?? options.endpoint,
+    minScore,
+    failClosed,
+    healthBaseUrl,
+    fetchImpl,
+    warn,
+    integrator,
+  });
 }
 
 function rejectUnsafeTarget(targetUrl: string, minScore: number): void {

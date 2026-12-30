@@ -1,0 +1,1517 @@
+{
+  "about": "Frozen delivery-evidence vectors. Signed with a deterministic test-only Ed25519 key (seed 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f).",
+  "schema": "valid8.delivery-evidence.v1",
+  "key": {
+    "kty": "OKP",
+    "crv": "Ed25519",
+    "kid": "delivery-test-key",
+    "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg"
+  },
+  "keySeedHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+  "jwks": {
+    "keys": [
+      {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "kid": "delivery-test-key",
+        "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg"
+      }
+    ]
+  },
+  "keyThumbprint": "1IG2tMH7J2wbJZnOf8LJzQitKf7LMvoAElsuDMVM54Y",
+  "receipt": {
+    "version": "1",
+    "mode": "receipt_first_eip3009_nonce",
+    "issuer": "https://issuer.example",
+    "payer": "0x000000000000000000000000000000000000a11c",
+    "resource": "https://seller.example/api/paid",
+    "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+    "verdict": "approve",
+    "standing": {
+      "outcome": "pass"
+    },
+    "intentBinding": {
+      "outcome": "pass",
+      "policyVersion": "sha256:1a65ab5813a0c6219847632aa04e342eb9b003af59a97effaf0034fd260de99e"
+    },
+    "payToProof": {
+      "outcome": "verified"
+    },
+    "checkedAt": 1798300060,
+    "expiry": 1798300300,
+    "keyId": "delivery-test-key",
+    "alg": "Ed25519",
+    "signature": "0xa5a3dc28ef9aa6be23906993fc95fd16bf44783d3d965c0d5d50474a2ace94380c7f2bff5957989119ddb92f83163cbc357a815f098de3a9f220d1c7db54fe09"
+  },
+  "accepted": {
+    "scheme": "exact",
+    "network": "eip155:84532",
+    "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+    "payTo": "0x000000000000000000000000000000000000b0b0",
+    "amount": "50000",
+    "maxTimeoutSeconds": 300,
+    "extra": {
+      "name": "USD Coin",
+      "version": "2"
+    }
+  },
+  "evidence": {
+    "schema": "valid8.delivery-evidence.v1",
+    "issuer": "https://issuer.example",
+    "receiptDigest": "0xb43b2196909d68578b0091211a8bbb2deb241cdc68a8da931e3f3e917dee5988",
+    "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+    "outcome": "delivered",
+    "deliveredAt": 1798300070,
+    "checkedAt": 1798300060,
+    "expiry": 1798300300,
+    "keyId": "delivery-test-key",
+    "alg": "Ed25519",
+    "evidenceDigest": "0x0739a8b3542f74be6415926238915d9fde80cdfb11ded44cd1bc040781d10ee1",
+    "signature": "0xc029fb6056b9456342dfb29e768c6586f49bb121bbc148c717f406189de8eadb7b142fda48ad70fcd462d5905434a862abc6c876a6e8b3afe9a72e7e79582008"
+  },
+  "mode1RejectsEvidenceAs": "MISSING_FIELD",
+  "cases": [
+    {
+      "name": "bound",
+      "kind": "verify",
+      "expect": "BOUND",
+      "input": {
+        "evidence": {
+          "schema": "valid8.delivery-evidence.v1",
+          "issuer": "https://issuer.example",
+          "receiptDigest": "0xb43b2196909d68578b0091211a8bbb2deb241cdc68a8da931e3f3e917dee5988",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "outcome": "delivered",
+          "deliveredAt": 1798300070,
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "keyId": "delivery-test-key",
+          "alg": "Ed25519",
+          "evidenceDigest": "0x0739a8b3542f74be6415926238915d9fde80cdfb11ded44cd1bc040781d10ee1",
+          "signature": "0xc029fb6056b9456342dfb29e768c6586f49bb121bbc148c717f406189de8eadb7b142fda48ad70fcd462d5905434a862abc6c876a6e8b3afe9a72e7e79582008"
+        },
+        "receipt": {
+          "version": "1",
+          "mode": "receipt_first_eip3009_nonce",
+          "issuer": "https://issuer.example",
+          "payer": "0x000000000000000000000000000000000000a11c",
+          "resource": "https://seller.example/api/paid",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "verdict": "approve",
+          "standing": {
+            "outcome": "pass"
+          },
+          "intentBinding": {
+            "outcome": "pass",
+            "policyVersion": "sha256:1a65ab5813a0c6219847632aa04e342eb9b003af59a97effaf0034fd260de99e"
+          },
+          "payToProof": {
+            "outcome": "verified"
+          },
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "keyId": "delivery-test-key",
+          "alg": "Ed25519",
+          "signature": "0xa5a3dc28ef9aa6be23906993fc95fd16bf44783d3d965c0d5d50474a2ace94380c7f2bff5957989119ddb92f83163cbc357a815f098de3a9f220d1c7db54fe09"
+        },
+        "accepted": {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "payTo": "0x000000000000000000000000000000000000b0b0",
+          "amount": "50000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "jwks": {
+          "keys": [
+            {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "kid": "delivery-test-key",
+              "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "bound_with_allowlist",
+      "kind": "verify",
+      "expect": "BOUND",
+      "input": {
+        "evidence": {
+          "schema": "valid8.delivery-evidence.v1",
+          "issuer": "https://issuer.example",
+          "receiptDigest": "0xb43b2196909d68578b0091211a8bbb2deb241cdc68a8da931e3f3e917dee5988",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "outcome": "delivered",
+          "deliveredAt": 1798300070,
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "keyId": "delivery-test-key",
+          "alg": "Ed25519",
+          "evidenceDigest": "0x0739a8b3542f74be6415926238915d9fde80cdfb11ded44cd1bc040781d10ee1",
+          "signature": "0xc029fb6056b9456342dfb29e768c6586f49bb121bbc148c717f406189de8eadb7b142fda48ad70fcd462d5905434a862abc6c876a6e8b3afe9a72e7e79582008"
+        },
+        "receipt": {
+          "version": "1",
+          "mode": "receipt_first_eip3009_nonce",
+          "issuer": "https://issuer.example",
+          "payer": "0x000000000000000000000000000000000000a11c",
+          "resource": "https://seller.example/api/paid",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "verdict": "approve",
+          "standing": {
+            "outcome": "pass"
+          },
+          "intentBinding": {
+            "outcome": "pass",
+            "policyVersion": "sha256:1a65ab5813a0c6219847632aa04e342eb9b003af59a97effaf0034fd260de99e"
+          },
+          "payToProof": {
+            "outcome": "verified"
+          },
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "keyId": "delivery-test-key",
+          "alg": "Ed25519",
+          "signature": "0xa5a3dc28ef9aa6be23906993fc95fd16bf44783d3d965c0d5d50474a2ace94380c7f2bff5957989119ddb92f83163cbc357a815f098de3a9f220d1c7db54fe09"
+        },
+        "accepted": {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "payTo": "0x000000000000000000000000000000000000b0b0",
+          "amount": "50000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "jwks": {
+          "keys": [
+            {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "kid": "delivery-test-key",
+              "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg"
+            }
+          ]
+        },
+        "acceptedKeys": [
+          "1IG2tMH7J2wbJZnOf8LJzQitKf7LMvoAElsuDMVM54Y"
+        ]
+      }
+    },
+    {
+      "name": "issuer_not_allowed_empty_list",
+      "kind": "verify",
+      "expect": "ISSUER_NOT_ALLOWED",
+      "input": {
+        "evidence": {
+          "schema": "valid8.delivery-evidence.v1",
+          "issuer": "https://issuer.example",
+          "receiptDigest": "0xb43b2196909d68578b0091211a8bbb2deb241cdc68a8da931e3f3e917dee5988",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "outcome": "delivered",
+          "deliveredAt": 1798300070,
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "keyId": "delivery-test-key",
+          "alg": "Ed25519",
+          "evidenceDigest": "0x0739a8b3542f74be6415926238915d9fde80cdfb11ded44cd1bc040781d10ee1",
+          "signature": "0xc029fb6056b9456342dfb29e768c6586f49bb121bbc148c717f406189de8eadb7b142fda48ad70fcd462d5905434a862abc6c876a6e8b3afe9a72e7e79582008"
+        },
+        "receipt": {
+          "version": "1",
+          "mode": "receipt_first_eip3009_nonce",
+          "issuer": "https://issuer.example",
+          "payer": "0x000000000000000000000000000000000000a11c",
+          "resource": "https://seller.example/api/paid",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "verdict": "approve",
+          "standing": {
+            "outcome": "pass"
+          },
+          "intentBinding": {
+            "outcome": "pass",
+            "policyVersion": "sha256:1a65ab5813a0c6219847632aa04e342eb9b003af59a97effaf0034fd260de99e"
+          },
+          "payToProof": {
+            "outcome": "verified"
+          },
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "keyId": "delivery-test-key",
+          "alg": "Ed25519",
+          "signature": "0xa5a3dc28ef9aa6be23906993fc95fd16bf44783d3d965c0d5d50474a2ace94380c7f2bff5957989119ddb92f83163cbc357a815f098de3a9f220d1c7db54fe09"
+        },
+        "accepted": {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "payTo": "0x000000000000000000000000000000000000b0b0",
+          "amount": "50000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "jwks": {
+          "keys": [
+            {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "kid": "delivery-test-key",
+              "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg"
+            }
+          ]
+        },
+        "acceptedKeys": []
+      }
+    },
+    {
+      "name": "issuer_not_allowed_wrong_thumbprint",
+      "kind": "verify",
+      "expect": "ISSUER_NOT_ALLOWED",
+      "input": {
+        "evidence": {
+          "schema": "valid8.delivery-evidence.v1",
+          "issuer": "https://issuer.example",
+          "receiptDigest": "0xb43b2196909d68578b0091211a8bbb2deb241cdc68a8da931e3f3e917dee5988",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "outcome": "delivered",
+          "deliveredAt": 1798300070,
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "keyId": "delivery-test-key",
+          "alg": "Ed25519",
+          "evidenceDigest": "0x0739a8b3542f74be6415926238915d9fde80cdfb11ded44cd1bc040781d10ee1",
+          "signature": "0xc029fb6056b9456342dfb29e768c6586f49bb121bbc148c717f406189de8eadb7b142fda48ad70fcd462d5905434a862abc6c876a6e8b3afe9a72e7e79582008"
+        },
+        "receipt": {
+          "version": "1",
+          "mode": "receipt_first_eip3009_nonce",
+          "issuer": "https://issuer.example",
+          "payer": "0x000000000000000000000000000000000000a11c",
+          "resource": "https://seller.example/api/paid",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "verdict": "approve",
+          "standing": {
+            "outcome": "pass"
+          },
+          "intentBinding": {
+            "outcome": "pass",
+            "policyVersion": "sha256:1a65ab5813a0c6219847632aa04e342eb9b003af59a97effaf0034fd260de99e"
+          },
+          "payToProof": {
+            "outcome": "verified"
+          },
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "keyId": "delivery-test-key",
+          "alg": "Ed25519",
+          "signature": "0xa5a3dc28ef9aa6be23906993fc95fd16bf44783d3d965c0d5d50474a2ace94380c7f2bff5957989119ddb92f83163cbc357a815f098de3a9f220d1c7db54fe09"
+        },
+        "accepted": {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "payTo": "0x000000000000000000000000000000000000b0b0",
+          "amount": "50000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "jwks": {
+          "keys": [
+            {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "kid": "delivery-test-key",
+              "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg"
+            }
+          ]
+        },
+        "acceptedKeys": [
+          "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        ]
+      }
+    },
+    {
+      "name": "missing_field",
+      "kind": "verify",
+      "expect": "MISSING_FIELD",
+      "input": {
+        "evidence": {
+          "schema": "valid8.delivery-evidence.v1",
+          "issuer": "https://issuer.example",
+          "receiptDigest": "0xb43b2196909d68578b0091211a8bbb2deb241cdc68a8da931e3f3e917dee5988",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "outcome": "delivered",
+          "deliveredAt": 1798300070,
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "alg": "Ed25519",
+          "evidenceDigest": "0x0739a8b3542f74be6415926238915d9fde80cdfb11ded44cd1bc040781d10ee1",
+          "signature": "0xc029fb6056b9456342dfb29e768c6586f49bb121bbc148c717f406189de8eadb7b142fda48ad70fcd462d5905434a862abc6c876a6e8b3afe9a72e7e79582008"
+        },
+        "receipt": {
+          "version": "1",
+          "mode": "receipt_first_eip3009_nonce",
+          "issuer": "https://issuer.example",
+          "payer": "0x000000000000000000000000000000000000a11c",
+          "resource": "https://seller.example/api/paid",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "verdict": "approve",
+          "standing": {
+            "outcome": "pass"
+          },
+          "intentBinding": {
+            "outcome": "pass",
+            "policyVersion": "sha256:1a65ab5813a0c6219847632aa04e342eb9b003af59a97effaf0034fd260de99e"
+          },
+          "payToProof": {
+            "outcome": "verified"
+          },
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "keyId": "delivery-test-key",
+          "alg": "Ed25519",
+          "signature": "0xa5a3dc28ef9aa6be23906993fc95fd16bf44783d3d965c0d5d50474a2ace94380c7f2bff5957989119ddb92f83163cbc357a815f098de3a9f220d1c7db54fe09"
+        },
+        "accepted": {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "payTo": "0x000000000000000000000000000000000000b0b0",
+          "amount": "50000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "jwks": {
+          "keys": [
+            {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "kid": "delivery-test-key",
+              "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "wrong_schema",
+      "kind": "verify",
+      "expect": "WRONG_SCHEMA",
+      "input": {
+        "evidence": {
+          "schema": "other.schema.v1",
+          "issuer": "https://issuer.example",
+          "receiptDigest": "0xb43b2196909d68578b0091211a8bbb2deb241cdc68a8da931e3f3e917dee5988",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "outcome": "delivered",
+          "deliveredAt": 1798300070,
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "keyId": "delivery-test-key",
+          "alg": "Ed25519",
+          "evidenceDigest": "0x0739a8b3542f74be6415926238915d9fde80cdfb11ded44cd1bc040781d10ee1",
+          "signature": "0xc029fb6056b9456342dfb29e768c6586f49bb121bbc148c717f406189de8eadb7b142fda48ad70fcd462d5905434a862abc6c876a6e8b3afe9a72e7e79582008"
+        },
+        "receipt": {
+          "version": "1",
+          "mode": "receipt_first_eip3009_nonce",
+          "issuer": "https://issuer.example",
+          "payer": "0x000000000000000000000000000000000000a11c",
+          "resource": "https://seller.example/api/paid",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "verdict": "approve",
+          "standing": {
+            "outcome": "pass"
+          },
+          "intentBinding": {
+            "outcome": "pass",
+            "policyVersion": "sha256:1a65ab5813a0c6219847632aa04e342eb9b003af59a97effaf0034fd260de99e"
+          },
+          "payToProof": {
+            "outcome": "verified"
+          },
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "keyId": "delivery-test-key",
+          "alg": "Ed25519",
+          "signature": "0xa5a3dc28ef9aa6be23906993fc95fd16bf44783d3d965c0d5d50474a2ace94380c7f2bff5957989119ddb92f83163cbc357a815f098de3a9f220d1c7db54fe09"
+        },
+        "accepted": {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "payTo": "0x000000000000000000000000000000000000b0b0",
+          "amount": "50000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "jwks": {
+          "keys": [
+            {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "kid": "delivery-test-key",
+              "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "mode1_receipt_as_evidence",
+      "kind": "verify",
+      "expect": "WRONG_SCHEMA",
+      "input": {
+        "evidence": {
+          "version": "1",
+          "mode": "receipt_first_eip3009_nonce",
+          "issuer": "https://issuer.example",
+          "payer": "0x000000000000000000000000000000000000a11c",
+          "resource": "https://seller.example/api/paid",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "verdict": "approve",
+          "standing": {
+            "outcome": "pass"
+          },
+          "intentBinding": {
+            "outcome": "pass",
+            "policyVersion": "sha256:1a65ab5813a0c6219847632aa04e342eb9b003af59a97effaf0034fd260de99e"
+          },
+          "payToProof": {
+            "outcome": "verified"
+          },
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "keyId": "delivery-test-key",
+          "alg": "Ed25519",
+          "signature": "0xa5a3dc28ef9aa6be23906993fc95fd16bf44783d3d965c0d5d50474a2ace94380c7f2bff5957989119ddb92f83163cbc357a815f098de3a9f220d1c7db54fe09"
+        },
+        "receipt": {
+          "version": "1",
+          "mode": "receipt_first_eip3009_nonce",
+          "issuer": "https://issuer.example",
+          "payer": "0x000000000000000000000000000000000000a11c",
+          "resource": "https://seller.example/api/paid",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "verdict": "approve",
+          "standing": {
+            "outcome": "pass"
+          },
+          "intentBinding": {
+            "outcome": "pass",
+            "policyVersion": "sha256:1a65ab5813a0c6219847632aa04e342eb9b003af59a97effaf0034fd260de99e"
+          },
+          "payToProof": {
+            "outcome": "verified"
+          },
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "keyId": "delivery-test-key",
+          "alg": "Ed25519",
+          "signature": "0xa5a3dc28ef9aa6be23906993fc95fd16bf44783d3d965c0d5d50474a2ace94380c7f2bff5957989119ddb92f83163cbc357a815f098de3a9f220d1c7db54fe09"
+        },
+        "accepted": {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "payTo": "0x000000000000000000000000000000000000b0b0",
+          "amount": "50000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "jwks": {
+          "keys": [
+            {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "kid": "delivery-test-key",
+              "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "not_canonical",
+      "kind": "verify",
+      "expect": "NOT_CANONICAL",
+      "input": {
+        "evidence": {
+          "schema": "valid8.delivery-evidence.v1",
+          "issuer": "https://issuer.example",
+          "receiptDigest": "0xb43b2196909d68578b0091211a8bbb2deb241cdc68a8da931e3f3e917dee5988",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "outcome": "delivered",
+          "deliveredAt": 1798300070,
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "keyId": "delivery-test-key",
+          "alg": "Ed25519",
+          "evidenceDigest": "0x0739a8b3542f74be6415926238915d9fde80cdfb11ded44cd1bc040781d10ee1",
+          "signature": "0xc029fb6056b9456342dfb29e768c6586f49bb121bbc148c717f406189de8eadb7b142fda48ad70fcd462d5905434a862abc6c876a6e8b3afe9a72e7e79582008",
+          "extra": 1e400
+        },
+        "receipt": {
+          "version": "1",
+          "mode": "receipt_first_eip3009_nonce",
+          "issuer": "https://issuer.example",
+          "payer": "0x000000000000000000000000000000000000a11c",
+          "resource": "https://seller.example/api/paid",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "verdict": "approve",
+          "standing": {
+            "outcome": "pass"
+          },
+          "intentBinding": {
+            "outcome": "pass",
+            "policyVersion": "sha256:1a65ab5813a0c6219847632aa04e342eb9b003af59a97effaf0034fd260de99e"
+          },
+          "payToProof": {
+            "outcome": "verified"
+          },
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "keyId": "delivery-test-key",
+          "alg": "Ed25519",
+          "signature": "0xa5a3dc28ef9aa6be23906993fc95fd16bf44783d3d965c0d5d50474a2ace94380c7f2bff5957989119ddb92f83163cbc357a815f098de3a9f220d1c7db54fe09"
+        },
+        "accepted": {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "payTo": "0x000000000000000000000000000000000000b0b0",
+          "amount": "50000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "jwks": {
+          "keys": [
+            {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "kid": "delivery-test-key",
+              "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "digest_mismatch",
+      "kind": "verify",
+      "expect": "DIGEST_MISMATCH",
+      "input": {
+        "evidence": {
+          "schema": "valid8.delivery-evidence.v1",
+          "issuer": "https://issuer.example",
+          "receiptDigest": "0xb43b2196909d68578b0091211a8bbb2deb241cdc68a8da931e3f3e917dee5988",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "outcome": "delivered",
+          "deliveredAt": 1798300071,
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "keyId": "delivery-test-key",
+          "alg": "Ed25519",
+          "evidenceDigest": "0x0739a8b3542f74be6415926238915d9fde80cdfb11ded44cd1bc040781d10ee1",
+          "signature": "0xc029fb6056b9456342dfb29e768c6586f49bb121bbc148c717f406189de8eadb7b142fda48ad70fcd462d5905434a862abc6c876a6e8b3afe9a72e7e79582008"
+        },
+        "receipt": {
+          "version": "1",
+          "mode": "receipt_first_eip3009_nonce",
+          "issuer": "https://issuer.example",
+          "payer": "0x000000000000000000000000000000000000a11c",
+          "resource": "https://seller.example/api/paid",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "verdict": "approve",
+          "standing": {
+            "outcome": "pass"
+          },
+          "intentBinding": {
+            "outcome": "pass",
+            "policyVersion": "sha256:1a65ab5813a0c6219847632aa04e342eb9b003af59a97effaf0034fd260de99e"
+          },
+          "payToProof": {
+            "outcome": "verified"
+          },
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "keyId": "delivery-test-key",
+          "alg": "Ed25519",
+          "signature": "0xa5a3dc28ef9aa6be23906993fc95fd16bf44783d3d965c0d5d50474a2ace94380c7f2bff5957989119ddb92f83163cbc357a815f098de3a9f220d1c7db54fe09"
+        },
+        "accepted": {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "payTo": "0x000000000000000000000000000000000000b0b0",
+          "amount": "50000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "jwks": {
+          "keys": [
+            {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "kid": "delivery-test-key",
+              "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "issuer_not_origin",
+      "kind": "verify",
+      "expect": "ISSUER_NOT_ORIGIN",
+      "input": {
+        "evidence": {
+          "schema": "valid8.delivery-evidence.v1",
+          "issuer": "http://issuer.example",
+          "receiptDigest": "0xb43b2196909d68578b0091211a8bbb2deb241cdc68a8da931e3f3e917dee5988",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "outcome": "delivered",
+          "deliveredAt": 1798300070,
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "keyId": "delivery-test-key",
+          "alg": "Ed25519",
+          "evidenceDigest": "0x7d488440060050a1806b32e3fe2ee7b94f2741063ed3ef0406b42e35bc5f9c52",
+          "signature": "0xc7d049a8548b1beb4c54d862904d4374c8eac90503dbf60d7da86d8e9ddde0e11f1af599debd473aefc5132ac6744d5a93f69957b5d1adcdda567207160c9105"
+        },
+        "receipt": {
+          "version": "1",
+          "mode": "receipt_first_eip3009_nonce",
+          "issuer": "https://issuer.example",
+          "payer": "0x000000000000000000000000000000000000a11c",
+          "resource": "https://seller.example/api/paid",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "verdict": "approve",
+          "standing": {
+            "outcome": "pass"
+          },
+          "intentBinding": {
+            "outcome": "pass",
+            "policyVersion": "sha256:1a65ab5813a0c6219847632aa04e342eb9b003af59a97effaf0034fd260de99e"
+          },
+          "payToProof": {
+            "outcome": "verified"
+          },
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "keyId": "delivery-test-key",
+          "alg": "Ed25519",
+          "signature": "0xa5a3dc28ef9aa6be23906993fc95fd16bf44783d3d965c0d5d50474a2ace94380c7f2bff5957989119ddb92f83163cbc357a815f098de3a9f220d1c7db54fe09"
+        },
+        "accepted": {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "payTo": "0x000000000000000000000000000000000000b0b0",
+          "amount": "50000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "jwks": {
+          "keys": [
+            {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "kid": "delivery-test-key",
+              "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "missing_algorithm",
+      "kind": "verify",
+      "expect": "MISSING_ALGORITHM",
+      "input": {
+        "evidence": {
+          "schema": "valid8.delivery-evidence.v1",
+          "issuer": "https://issuer.example",
+          "receiptDigest": "0xb43b2196909d68578b0091211a8bbb2deb241cdc68a8da931e3f3e917dee5988",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "outcome": "delivered",
+          "deliveredAt": 1798300070,
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "keyId": "delivery-test-key",
+          "evidenceDigest": "0xbdc2a409964cdf8ebe2c8f0968aba97f037e17b3d85727dbc6bdc1f721b71781",
+          "signature": "0x7f69b1fa8bd20ab697791fdbbde18e410229cc14b11bae416f644097ee33da99165cac9190e50377a90a7dbb49f71d12e1bf60e9160d4f72be455bd9f7177308"
+        },
+        "receipt": {
+          "version": "1",
+          "mode": "receipt_first_eip3009_nonce",
+          "issuer": "https://issuer.example",
+          "payer": "0x000000000000000000000000000000000000a11c",
+          "resource": "https://seller.example/api/paid",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "verdict": "approve",
+          "standing": {
+            "outcome": "pass"
+          },
+          "intentBinding": {
+            "outcome": "pass",
+            "policyVersion": "sha256:1a65ab5813a0c6219847632aa04e342eb9b003af59a97effaf0034fd260de99e"
+          },
+          "payToProof": {
+            "outcome": "verified"
+          },
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "keyId": "delivery-test-key",
+          "alg": "Ed25519",
+          "signature": "0xa5a3dc28ef9aa6be23906993fc95fd16bf44783d3d965c0d5d50474a2ace94380c7f2bff5957989119ddb92f83163cbc357a815f098de3a9f220d1c7db54fe09"
+        },
+        "accepted": {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "payTo": "0x000000000000000000000000000000000000b0b0",
+          "amount": "50000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "jwks": {
+          "keys": [
+            {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "kid": "delivery-test-key",
+              "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "wrong_algorithm",
+      "kind": "verify",
+      "expect": "WRONG_ALGORITHM",
+      "input": {
+        "evidence": {
+          "schema": "valid8.delivery-evidence.v1",
+          "issuer": "https://issuer.example",
+          "receiptDigest": "0xb43b2196909d68578b0091211a8bbb2deb241cdc68a8da931e3f3e917dee5988",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "outcome": "delivered",
+          "deliveredAt": 1798300070,
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "keyId": "delivery-test-key",
+          "alg": "ES256",
+          "evidenceDigest": "0xb235cadb84bb3aaec2ad77273ad9278f53927da5f08170e2610a6b5f1ab6e681",
+          "signature": "0x85fce31431d6e7ad05d40989347551fcf6ac3e77732296a43b631b1e35365b4a063c326404ba0019d044af85ed335fd213cfd1f02ec75e836429006c989af803"
+        },
+        "receipt": {
+          "version": "1",
+          "mode": "receipt_first_eip3009_nonce",
+          "issuer": "https://issuer.example",
+          "payer": "0x000000000000000000000000000000000000a11c",
+          "resource": "https://seller.example/api/paid",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "verdict": "approve",
+          "standing": {
+            "outcome": "pass"
+          },
+          "intentBinding": {
+            "outcome": "pass",
+            "policyVersion": "sha256:1a65ab5813a0c6219847632aa04e342eb9b003af59a97effaf0034fd260de99e"
+          },
+          "payToProof": {
+            "outcome": "verified"
+          },
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "keyId": "delivery-test-key",
+          "alg": "Ed25519",
+          "signature": "0xa5a3dc28ef9aa6be23906993fc95fd16bf44783d3d965c0d5d50474a2ace94380c7f2bff5957989119ddb92f83163cbc357a815f098de3a9f220d1c7db54fe09"
+        },
+        "accepted": {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "payTo": "0x000000000000000000000000000000000000b0b0",
+          "amount": "50000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "jwks": {
+          "keys": [
+            {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "kid": "delivery-test-key",
+              "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "key_not_published",
+      "kind": "verify",
+      "expect": "KEY_NOT_PUBLISHED",
+      "input": {
+        "evidence": {
+          "schema": "valid8.delivery-evidence.v1",
+          "issuer": "https://issuer.example",
+          "receiptDigest": "0xb43b2196909d68578b0091211a8bbb2deb241cdc68a8da931e3f3e917dee5988",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "outcome": "delivered",
+          "deliveredAt": 1798300070,
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "keyId": "missing-key",
+          "alg": "Ed25519",
+          "evidenceDigest": "0x6d8126fe08ce3b3783d8d52baa2af5bb34352e7d6d87a16e2d655ca6e1bb373c",
+          "signature": "0x96fb973d0fe0878f3c524e812b7553a37e7e5b5a8e156720691558a791f94e3cf204725474b7c193daf0e618c697e316e2ed37bfac50cbb9bfa1ccf00ff0530a"
+        },
+        "receipt": {
+          "version": "1",
+          "mode": "receipt_first_eip3009_nonce",
+          "issuer": "https://issuer.example",
+          "payer": "0x000000000000000000000000000000000000a11c",
+          "resource": "https://seller.example/api/paid",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "verdict": "approve",
+          "standing": {
+            "outcome": "pass"
+          },
+          "intentBinding": {
+            "outcome": "pass",
+            "policyVersion": "sha256:1a65ab5813a0c6219847632aa04e342eb9b003af59a97effaf0034fd260de99e"
+          },
+          "payToProof": {
+            "outcome": "verified"
+          },
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "keyId": "delivery-test-key",
+          "alg": "Ed25519",
+          "signature": "0xa5a3dc28ef9aa6be23906993fc95fd16bf44783d3d965c0d5d50474a2ace94380c7f2bff5957989119ddb92f83163cbc357a815f098de3a9f220d1c7db54fe09"
+        },
+        "accepted": {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "payTo": "0x000000000000000000000000000000000000b0b0",
+          "amount": "50000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "jwks": {
+          "keys": [
+            {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "kid": "delivery-test-key",
+              "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "bad_signature",
+      "kind": "verify",
+      "expect": "BAD_SIGNATURE",
+      "input": {
+        "evidence": {
+          "schema": "valid8.delivery-evidence.v1",
+          "issuer": "https://issuer.example",
+          "receiptDigest": "0xb43b2196909d68578b0091211a8bbb2deb241cdc68a8da931e3f3e917dee5988",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "outcome": "delivered",
+          "deliveredAt": 1798300070,
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "keyId": "delivery-test-key",
+          "alg": "Ed25519",
+          "evidenceDigest": "0x0739a8b3542f74be6415926238915d9fde80cdfb11ded44cd1bc040781d10ee1",
+          "signature": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "receipt": {
+          "version": "1",
+          "mode": "receipt_first_eip3009_nonce",
+          "issuer": "https://issuer.example",
+          "payer": "0x000000000000000000000000000000000000a11c",
+          "resource": "https://seller.example/api/paid",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "verdict": "approve",
+          "standing": {
+            "outcome": "pass"
+          },
+          "intentBinding": {
+            "outcome": "pass",
+            "policyVersion": "sha256:1a65ab5813a0c6219847632aa04e342eb9b003af59a97effaf0034fd260de99e"
+          },
+          "payToProof": {
+            "outcome": "verified"
+          },
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "keyId": "delivery-test-key",
+          "alg": "Ed25519",
+          "signature": "0xa5a3dc28ef9aa6be23906993fc95fd16bf44783d3d965c0d5d50474a2ace94380c7f2bff5957989119ddb92f83163cbc357a815f098de3a9f220d1c7db54fe09"
+        },
+        "accepted": {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "payTo": "0x000000000000000000000000000000000000b0b0",
+          "amount": "50000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "jwks": {
+          "keys": [
+            {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "kid": "delivery-test-key",
+              "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "receipt_mismatch",
+      "kind": "verify",
+      "expect": "RECEIPT_MISMATCH",
+      "input": {
+        "evidence": {
+          "schema": "valid8.delivery-evidence.v1",
+          "issuer": "https://issuer.example",
+          "receiptDigest": "0xb43b2196909d68578b0091211a8bbb2deb241cdc68a8da931e3f3e917dee5988",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "outcome": "delivered",
+          "deliveredAt": 1798300070,
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "keyId": "delivery-test-key",
+          "alg": "Ed25519",
+          "evidenceDigest": "0x0739a8b3542f74be6415926238915d9fde80cdfb11ded44cd1bc040781d10ee1",
+          "signature": "0xc029fb6056b9456342dfb29e768c6586f49bb121bbc148c717f406189de8eadb7b142fda48ad70fcd462d5905434a862abc6c876a6e8b3afe9a72e7e79582008"
+        },
+        "receipt": {
+          "version": "1",
+          "mode": "receipt_first_eip3009_nonce",
+          "issuer": "https://issuer.example",
+          "payer": "0x000000000000000000000000000000000000a11c",
+          "resource": "https://seller.example/other",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "verdict": "approve",
+          "standing": {
+            "outcome": "pass"
+          },
+          "intentBinding": {
+            "outcome": "pass",
+            "policyVersion": "sha256:1a65ab5813a0c6219847632aa04e342eb9b003af59a97effaf0034fd260de99e"
+          },
+          "payToProof": {
+            "outcome": "verified"
+          },
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "keyId": "delivery-test-key",
+          "alg": "Ed25519",
+          "signature": "0xeae9cb94fd0d523e9c10f336134b8533fdfdca326eec31df7c5ec48564923a72c04fbc06eb1bb4f5d9d84845eedeb3c827ff540ba57dbd80d2dd558818199c02"
+        },
+        "accepted": {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "payTo": "0x000000000000000000000000000000000000b0b0",
+          "amount": "50000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "jwks": {
+          "keys": [
+            {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "kid": "delivery-test-key",
+              "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "terms_mismatch",
+      "kind": "verify",
+      "expect": "TERMS_MISMATCH",
+      "input": {
+        "evidence": {
+          "schema": "valid8.delivery-evidence.v1",
+          "issuer": "https://issuer.example",
+          "receiptDigest": "0xb43b2196909d68578b0091211a8bbb2deb241cdc68a8da931e3f3e917dee5988",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "outcome": "delivered",
+          "deliveredAt": 1798300070,
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "keyId": "delivery-test-key",
+          "alg": "Ed25519",
+          "evidenceDigest": "0x0739a8b3542f74be6415926238915d9fde80cdfb11ded44cd1bc040781d10ee1",
+          "signature": "0xc029fb6056b9456342dfb29e768c6586f49bb121bbc148c717f406189de8eadb7b142fda48ad70fcd462d5905434a862abc6c876a6e8b3afe9a72e7e79582008"
+        },
+        "receipt": {
+          "version": "1",
+          "mode": "receipt_first_eip3009_nonce",
+          "issuer": "https://issuer.example",
+          "payer": "0x000000000000000000000000000000000000a11c",
+          "resource": "https://seller.example/api/paid",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "verdict": "approve",
+          "standing": {
+            "outcome": "pass"
+          },
+          "intentBinding": {
+            "outcome": "pass",
+            "policyVersion": "sha256:1a65ab5813a0c6219847632aa04e342eb9b003af59a97effaf0034fd260de99e"
+          },
+          "payToProof": {
+            "outcome": "verified"
+          },
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "keyId": "delivery-test-key",
+          "alg": "Ed25519",
+          "signature": "0xa5a3dc28ef9aa6be23906993fc95fd16bf44783d3d965c0d5d50474a2ace94380c7f2bff5957989119ddb92f83163cbc357a815f098de3a9f220d1c7db54fe09"
+        },
+        "accepted": {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "payTo": "0x000000000000000000000000000000000000b0b0",
+          "amount": "50001",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "jwks": {
+          "keys": [
+            {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "kid": "delivery-test-key",
+              "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "outside_validity",
+      "kind": "verify",
+      "expect": "OUTSIDE_VALIDITY",
+      "input": {
+        "evidence": {
+          "schema": "valid8.delivery-evidence.v1",
+          "issuer": "https://issuer.example",
+          "receiptDigest": "0xb43b2196909d68578b0091211a8bbb2deb241cdc68a8da931e3f3e917dee5988",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "outcome": "delivered",
+          "deliveredAt": 1798300059,
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "keyId": "delivery-test-key",
+          "alg": "Ed25519",
+          "evidenceDigest": "0x022e90c19e2c4c84e3c8ad3ae7fa16f89129808fb2b45c40fce04221feca36bc",
+          "signature": "0xdf1e379f99e42f33865be0970ea07c6c15a836dff7a7d1812db2a16dd6a739be9cfeed37e88e3739e7ed609509e072800a5e7c8da83f52016794afe06f22f205"
+        },
+        "receipt": {
+          "version": "1",
+          "mode": "receipt_first_eip3009_nonce",
+          "issuer": "https://issuer.example",
+          "payer": "0x000000000000000000000000000000000000a11c",
+          "resource": "https://seller.example/api/paid",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "verdict": "approve",
+          "standing": {
+            "outcome": "pass"
+          },
+          "intentBinding": {
+            "outcome": "pass",
+            "policyVersion": "sha256:1a65ab5813a0c6219847632aa04e342eb9b003af59a97effaf0034fd260de99e"
+          },
+          "payToProof": {
+            "outcome": "verified"
+          },
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "keyId": "delivery-test-key",
+          "alg": "Ed25519",
+          "signature": "0xa5a3dc28ef9aa6be23906993fc95fd16bf44783d3d965c0d5d50474a2ace94380c7f2bff5957989119ddb92f83163cbc357a815f098de3a9f220d1c7db54fe09"
+        },
+        "accepted": {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "payTo": "0x000000000000000000000000000000000000b0b0",
+          "amount": "50000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "jwks": {
+          "keys": [
+            {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "kid": "delivery-test-key",
+              "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "issuer_is_seller",
+      "kind": "verify",
+      "expect": "ISSUER_IS_SELLER",
+      "input": {
+        "evidence": {
+          "schema": "valid8.delivery-evidence.v1",
+          "issuer": "https://issuer.example",
+          "receiptDigest": "0xfaae6111a66cc59a45a237051f964d9f3dc6c1f24f1963ce0bcdd82f1888fdb0",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "outcome": "delivered",
+          "deliveredAt": 1798300070,
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "keyId": "delivery-test-key",
+          "alg": "Ed25519",
+          "evidenceDigest": "0xb58b173a4742bf57ef84df266e21686d57c303e18431c7af62868f40fd0772dd",
+          "signature": "0x6e869fa5a1244f8dc91435f07ce28e0a1afa78311199f7dfc4c531798a0315d757449abd742171379bc953d9613c11217e7e276f20a334cd3dcafb754fc5de02"
+        },
+        "receipt": {
+          "version": "1",
+          "mode": "receipt_first_eip3009_nonce",
+          "issuer": "https://issuer.example",
+          "payer": "0x000000000000000000000000000000000000a11c",
+          "resource": "https://issuer.example/api/paid",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "verdict": "approve",
+          "standing": {
+            "outcome": "pass"
+          },
+          "intentBinding": {
+            "outcome": "pass",
+            "policyVersion": "sha256:1a65ab5813a0c6219847632aa04e342eb9b003af59a97effaf0034fd260de99e"
+          },
+          "payToProof": {
+            "outcome": "verified"
+          },
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "keyId": "delivery-test-key",
+          "alg": "Ed25519",
+          "signature": "0xc0af3521b6034c05d618a4151f5b7d2fa75d4de1e9c94f1d19b60e1b374d206bcea0d8be90cd6dbb37608b47b3db9c2d3ec94e933163713da8ee14fccc1a8f09"
+        },
+        "accepted": {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "payTo": "0x000000000000000000000000000000000000b0b0",
+          "amount": "50000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "jwks": {
+          "keys": [
+            {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "kid": "delivery-test-key",
+              "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "jwks_null",
+      "kind": "verify",
+      "expect": "KEY_NOT_PUBLISHED",
+      "input": {
+        "evidence": {
+          "schema": "valid8.delivery-evidence.v1",
+          "issuer": "https://issuer.example",
+          "receiptDigest": "0xb43b2196909d68578b0091211a8bbb2deb241cdc68a8da931e3f3e917dee5988",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "outcome": "delivered",
+          "deliveredAt": 1798300070,
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "keyId": "delivery-test-key",
+          "alg": "Ed25519",
+          "evidenceDigest": "0x0739a8b3542f74be6415926238915d9fde80cdfb11ded44cd1bc040781d10ee1",
+          "signature": "0xc029fb6056b9456342dfb29e768c6586f49bb121bbc148c717f406189de8eadb7b142fda48ad70fcd462d5905434a862abc6c876a6e8b3afe9a72e7e79582008"
+        },
+        "receipt": {
+          "version": "1",
+          "mode": "receipt_first_eip3009_nonce",
+          "issuer": "https://issuer.example",
+          "payer": "0x000000000000000000000000000000000000a11c",
+          "resource": "https://seller.example/api/paid",
+          "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+          "verdict": "approve",
+          "standing": {
+            "outcome": "pass"
+          },
+          "intentBinding": {
+            "outcome": "pass",
+            "policyVersion": "sha256:1a65ab5813a0c6219847632aa04e342eb9b003af59a97effaf0034fd260de99e"
+          },
+          "payToProof": {
+            "outcome": "verified"
+          },
+          "checkedAt": 1798300060,
+          "expiry": 1798300300,
+          "keyId": "delivery-test-key",
+          "alg": "Ed25519",
+          "signature": "0xa5a3dc28ef9aa6be23906993fc95fd16bf44783d3d965c0d5d50474a2ace94380c7f2bff5957989119ddb92f83163cbc357a815f098de3a9f220d1c7db54fe09"
+        },
+        "accepted": {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "payTo": "0x000000000000000000000000000000000000b0b0",
+          "amount": "50000",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        "jwks": null
+      }
+    },
+    {
+      "name": "create_bound",
+      "kind": "create",
+      "expect": "ok",
+      "fields": {
+        "schema": "valid8.delivery-evidence.v1",
+        "issuer": "https://issuer.example",
+        "receiptDigest": "0xb43b2196909d68578b0091211a8bbb2deb241cdc68a8da931e3f3e917dee5988",
+        "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+        "outcome": "delivered",
+        "deliveredAt": 1798300070,
+        "checkedAt": 1798300060,
+        "expiry": 1798300300,
+        "keyId": "delivery-test-key",
+        "alg": "Ed25519"
+      },
+      "signer": "valid"
+    },
+    {
+      "name": "create_missing_field",
+      "kind": "create",
+      "expect": "MISSING_FIELD",
+      "fields": {
+        "schema": "valid8.delivery-evidence.v1",
+        "issuer": "https://issuer.example",
+        "receiptDigest": "0xb43b2196909d68578b0091211a8bbb2deb241cdc68a8da931e3f3e917dee5988",
+        "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+        "outcome": "delivered",
+        "deliveredAt": 1798300070,
+        "expiry": 1798300300,
+        "keyId": "delivery-test-key",
+        "alg": "Ed25519"
+      },
+      "signer": "valid"
+    },
+    {
+      "name": "create_wrong_schema",
+      "kind": "create",
+      "expect": "WRONG_SCHEMA",
+      "fields": {
+        "schema": "other",
+        "issuer": "https://issuer.example",
+        "receiptDigest": "0xb43b2196909d68578b0091211a8bbb2deb241cdc68a8da931e3f3e917dee5988",
+        "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+        "outcome": "delivered",
+        "deliveredAt": 1798300070,
+        "checkedAt": 1798300060,
+        "expiry": 1798300300,
+        "keyId": "delivery-test-key",
+        "alg": "Ed25519"
+      },
+      "signer": "valid"
+    },
+    {
+      "name": "create_issuer_not_origin",
+      "kind": "create",
+      "expect": "ISSUER_NOT_ORIGIN",
+      "fields": {
+        "schema": "valid8.delivery-evidence.v1",
+        "issuer": "http://issuer.example",
+        "receiptDigest": "0xb43b2196909d68578b0091211a8bbb2deb241cdc68a8da931e3f3e917dee5988",
+        "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+        "outcome": "delivered",
+        "deliveredAt": 1798300070,
+        "checkedAt": 1798300060,
+        "expiry": 1798300300,
+        "keyId": "delivery-test-key",
+        "alg": "Ed25519"
+      },
+      "signer": "valid"
+    },
+    {
+      "name": "create_outside_validity",
+      "kind": "create",
+      "expect": "OUTSIDE_VALIDITY",
+      "fields": {
+        "schema": "valid8.delivery-evidence.v1",
+        "issuer": "https://issuer.example",
+        "receiptDigest": "0xb43b2196909d68578b0091211a8bbb2deb241cdc68a8da931e3f3e917dee5988",
+        "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+        "outcome": "delivered",
+        "deliveredAt": 1798300059,
+        "checkedAt": 1798300060,
+        "expiry": 1798300300,
+        "keyId": "delivery-test-key",
+        "alg": "Ed25519"
+      },
+      "signer": "valid"
+    },
+    {
+      "name": "create_not_canonical",
+      "kind": "create",
+      "expect": "NOT_CANONICAL",
+      "fields": {
+        "schema": "valid8.delivery-evidence.v1",
+        "issuer": "https://issuer.example",
+        "receiptDigest": "0xb43b2196909d68578b0091211a8bbb2deb241cdc68a8da931e3f3e917dee5988",
+        "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+        "outcome": "delivered",
+        "deliveredAt": 1798300070,
+        "checkedAt": 1798300060,
+        "expiry": 1798300300,
+        "keyId": "delivery-test-key",
+        "alg": "Ed25519",
+        "extra": 1e400
+      },
+      "signer": "valid"
+    },
+    {
+      "name": "create_wrong_algorithm",
+      "kind": "create",
+      "expect": "WRONG_ALGORITHM",
+      "fields": {
+        "schema": "valid8.delivery-evidence.v1",
+        "issuer": "https://issuer.example",
+        "receiptDigest": "0xb43b2196909d68578b0091211a8bbb2deb241cdc68a8da931e3f3e917dee5988",
+        "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+        "outcome": "delivered",
+        "deliveredAt": 1798300070,
+        "checkedAt": 1798300060,
+        "expiry": 1798300300,
+        "keyId": "delivery-test-key",
+        "alg": "ES256"
+      },
+      "signer": "valid"
+    },
+    {
+      "name": "create_signing_failed",
+      "kind": "create",
+      "expect": "SIGNING_FAILED",
+      "fields": {
+        "schema": "valid8.delivery-evidence.v1",
+        "issuer": "https://issuer.example",
+        "receiptDigest": "0xb43b2196909d68578b0091211a8bbb2deb241cdc68a8da931e3f3e917dee5988",
+        "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+        "outcome": "delivered",
+        "deliveredAt": 1798300070,
+        "checkedAt": 1798300060,
+        "expiry": 1798300300,
+        "keyId": "delivery-test-key",
+        "alg": "Ed25519"
+      },
+      "signer": "throws"
+    },
+    {
+      "name": "create_bad_signature",
+      "kind": "create",
+      "expect": "BAD_SIGNATURE",
+      "fields": {
+        "schema": "valid8.delivery-evidence.v1",
+        "issuer": "https://issuer.example",
+        "receiptDigest": "0xb43b2196909d68578b0091211a8bbb2deb241cdc68a8da931e3f3e917dee5988",
+        "termsHash": "0x02fdf465e985159058689de1e92adb205fb9b8ea16c829e6be9270ea34f01506",
+        "outcome": "delivered",
+        "deliveredAt": 1798300070,
+        "checkedAt": 1798300060,
+        "expiry": 1798300300,
+        "keyId": "delivery-test-key",
+        "alg": "Ed25519"
+      },
+      "signer": "short"
+    }
+  ]
+}

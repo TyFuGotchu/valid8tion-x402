@@ -1,11 +1,12 @@
 import { createHash, createPublicKey, verify as cryptoVerify } from "node:crypto";
 import { isIP } from "node:net";
+import { safeFetch } from "./safe-fetch.js";
 
 /**
  * Normative x402 Mode 1 (receipt-first EIP-3009 nonce) receipt verifier.
  * Implements the frozen x402 #4932 receipt-first text, the section 3 and result-code
  * changes in x402 PR #4953, the round-4 verification-context wording, and the buyer
- * allowlist. Tracks conformance suite commit 04362439795421d05427385d180f68133335126b.
+ * allowlist. Tracks conformance suite commit 3282f25617e236460fcae8831b8d3b1e2ad1264c.
  */
 
 export const RECEIPT_FIRST_V2_VERSION = "1" as const;
@@ -130,11 +131,20 @@ export interface ReceiptFirstV2VerificationInput {
   requestedUrl: string;
   jwks: ReceiptFirstV2Jwks | null;
   policyObject: unknown | null;
+  /** Text of a 200 policy response. When a string, the verifier parses it and uses it as policyObject. */
+  policyBody?: unknown;
   publicSuffixes: string[];
   /** After settlement this must be a JSON number with no fractional part. */
   settledAt: number;
   /** Buyer's RFC 7638 SHA-256 JWK thumbprint allowlist. Absent/null means the check does not apply. */
   acceptedKeys?: string[] | null;
+}
+
+export interface ReceiptFirstV2PreSettlementInput
+  extends Omit<ReceiptFirstV2VerificationInput, "settledAt"> {
+  /** Verifier current time in Unix seconds, a JSON number with no fractional part. */
+  now: number;
+  settledAt?: number;
 }
 
 export interface ReceiptFirstV2VerificationResult {
@@ -282,6 +292,20 @@ export function computePolicyVersion(policyObject: unknown): string {
 
 export const computeReceiptFirstPolicyVersion = computePolicyVersion;
 
+/**
+ * Parse a fetched 200 policy response body for comparison with
+ * intentBinding.policyVersion. Non-JSON text (or a non-string body) becomes NaN,
+ * which has no JCS form and matches no digest. JSON null stays null.
+ */
+export function policyFromBody(body: unknown): unknown {
+  if (typeof body !== "string") return Number.NaN;
+  try {
+    return JSON.parse(body);
+  } catch {
+    return Number.NaN;
+  }
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
@@ -329,21 +353,33 @@ function readContextEntry(input: unknown, key: string): ContextEntry {
 }
 
 /** Required context keys are judged on presence, not truthiness; present null stays present. */
-function hasMissingContext(input: unknown): boolean {
+function hasMissingContext(input: unknown, preSettlement: boolean): boolean {
+  const policyBody = readContextEntry(input, "policyBody");
   for (const key of RECEIPT_FIRST_V2_CONTEXT_KEYS) {
-    if (!readContextEntry(input, key).present) return true;
+    if (!readContextEntry(input, key).present) {
+      if (key === "policyObject" && typeof policyBody.value === "string") continue;
+      return true;
+    }
   }
-  const settled = readContextEntry(input, "settledAt");
-  if (!settled.present || settled.value === null || !finiteWhole(settled.value)) {
+  const clockKey = preSettlement ? "now" : "settledAt";
+  const clock = readContextEntry(input, clockKey);
+  if (!clock.present || clock.value === null || !finiteWhole(clock.value)) {
     return true;
   }
   return false;
 }
 
-/** Lowercase string or integer text. null for every non-scalar or non-integer value. */
+/**
+ * Lowercase string or safe-integer text. null for every other value: a list or
+ * boolean is not an address or an amount, and a JSON number of 2^53 or more has
+ * already been rounded by a parser that reads doubles, so it matches nothing.
+ * Send larger amounts as strings.
+ */
 function scalarText(value: unknown): string | null {
   if (typeof value === "string") return value.toLowerCase();
-  if (typeof value === "number" && Number.isInteger(value)) return String(value);
+  if (typeof value === "number" && Number.isInteger(value) && Math.abs(value) < 2 ** 53) {
+    return String(value);
+  }
   return null;
 }
 
@@ -454,7 +490,14 @@ export function publicSuffixOwner(host: string, rules: readonly string[] | Set<s
   const normalized = host.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.+$/, "");
   if (!normalized) return "";
   if (isIP(normalized) !== 0) return normalized;
-  const ruleSet = rules instanceof Set ? rules : new Set(rules);
+  const ruleSet =
+    rules instanceof Set
+      ? rules
+      : new Set(
+          Array.isArray(rules)
+            ? rules.filter((rule): rule is string => typeof rule === "string")
+            : []
+        );
   const parts = normalized.split(".");
   const tail = (count: number) => parts.slice(parts.length - count).join(".");
   let matched = 1;
@@ -505,8 +548,9 @@ function makeResult(
  * Verify one Mode 1 receipt-first EIP-3009 case, then apply the buyer's acceptedKeys
  * allowlist last. Strictly distinguishes no list (absent/null) from an empty list ([]).
  */
-export function verifyReceiptFirstV2(
-  input: ReceiptFirstV2VerificationInput
+function verifyReceiptFirstV2Core(
+  input: ReceiptFirstV2VerificationInput | ReceiptFirstV2PreSettlementInput,
+  preSettlement: boolean
 ): ReceiptFirstV2VerificationResult {
   let issuer: string | null = null;
   try {
@@ -515,8 +559,8 @@ export function verifyReceiptFirstV2(
       issuer = receiptRaw.issuer;
     }
     // The context rule runs before the result-code table: missing keys and malformed
-    // settledAt both report MISSING_FIELD.
-    if (hasMissingContext(input)) return makeResult("MISSING_FIELD", issuer, null);
+    // settledAt (or now before settlement) both report MISSING_FIELD.
+    if (hasMissingContext(input, preSettlement)) return makeResult("MISSING_FIELD", issuer, null);
     if (!isRecord(receiptRaw)) return makeResult("MISSING_FIELD", issuer, null);
 
     const r = receiptRaw as Record<string, unknown>;
@@ -524,13 +568,15 @@ export function verifyReceiptFirstV2(
     const authorization = readContextEntry(input, "authorization").value;
     const requestedUrl = readContextEntry(input, "requestedUrl").value;
     const jwks = readContextEntry(input, "jwks").value;
-    const policyObject = readContextEntry(input, "policyObject").value;
+    const policyBody = readContextEntry(input, "policyBody").value;
+    let policyObject = readContextEntry(input, "policyObject").value;
+    if (typeof policyBody === "string") policyObject = policyFromBody(policyBody);
     const publicSuffixes = readContextEntry(input, "publicSuffixes").value;
-    const settledAt = readContextEntry(input, "settledAt").value as number;
+    const settledAt = preSettlement ? 0 : (readContextEntry(input, "settledAt").value as number);
+    const preNow = preSettlement ? (readContextEntry(input, "now").value as number) : 0;
     const acceptedKeysEntry = readContextEntry(input, "acceptedKeys");
-    if (!isRecord(accepted) || !isRecord(authorization)) {
-      return makeResult("MISSING_FIELD", issuer, null);
-    }
+    const authField = (key: string): unknown =>
+      isRecord(authorization) ? authorization[key] : undefined;
 
     if (
     Object.prototype.hasOwnProperty.call(r, "nonce") ||
@@ -560,7 +606,7 @@ export function verifyReceiptFirstV2(
     return makeResult("NOT_CANONICAL", issuer, null);
   }
 
-  if (!sameField(authorization?.nonce, receiptDigest)) {
+  if (!sameField(authField("nonce"), receiptDigest)) {
     return makeResult("NONCE_NOT_RECEIPT_DIGEST", issuer, null);
   }
   if (typeof r.issuer !== "string") {
@@ -603,17 +649,20 @@ export function verifyReceiptFirstV2(
 
   const issuerHost = hostOfUrl(String(r.issuer));
   const resourceHost = hostOfUrl(String(requestedUrl ?? ""));
-  const suffixRules = (publicSuffixes ?? []) as readonly string[];
+  const suffixRules = Array.isArray(publicSuffixes)
+    ? publicSuffixes.filter((rule): rule is string => typeof rule === "string")
+    : [];
   if (publicSuffixOwner(issuerHost, suffixRules) === publicSuffixOwner(resourceHost, suffixRules)) {
     return makeResult("ISSUER_IS_SELLER", issuer, key.thumbprint);
   }
 
-  if (!sameField(r.payer, authorization?.from)) {
+  if (!sameField(r.payer, authField("from"))) {
     return makeResult("PAYER_MISMATCH", issuer, key.thumbprint);
   }
   if (
-    !sameField(authorization?.to, accepted?.payTo) ||
-    !sameField(authorization?.value, accepted?.amount)
+    !isRecord(accepted) ||
+    !sameField(authField("to"), accepted.payTo) ||
+    !sameField(authField("value"), accepted.amount)
   ) {
     return makeResult("PAYMENT_NOT_TERMS", issuer, key.thumbprint);
   }
@@ -645,13 +694,19 @@ export function verifyReceiptFirstV2(
     return makeResult("POLICY_MISMATCH", issuer, key.thumbprint);
   }
 
-  const validBefore = uint(authorization?.validBefore);
+  const validBefore = uint(authField("validBefore"));
   const expiry = Number(r.expiry);
   if (!(validBefore <= expiry)) {
     return makeResult("AUTHORIZATION_OUTLIVES_RECEIPT", issuer, key.thumbprint);
   }
   const checkedAt = Number(r.checkedAt);
-  if (!(checkedAt <= settledAt && settledAt <= expiry)) {
+  if (preSettlement) {
+    // Before settlement the lower bound does not apply: current time and checkedAt
+    // must each be no later than receipt.expiry.
+    if (!(checkedAt <= expiry && preNow <= expiry)) {
+      return makeResult("OUTSIDE_RECEIPT_WINDOW", issuer, key.thumbprint);
+    }
+  } else if (!(checkedAt <= settledAt && settledAt <= expiry)) {
     return makeResult("OUTSIDE_RECEIPT_WINDOW", issuer, key.thumbprint);
   }
 
@@ -668,6 +723,287 @@ export function verifyReceiptFirstV2(
     return makeResult("BOUND", issuer, key.thumbprint);
   } catch {
     return makeResult("MISSING_FIELD", issuer, null);
+  }
+}
+
+/**
+ * Verify one Mode 1 receipt-first EIP-3009 case after settlement. `settledAt` must be
+ * the settlement block timestamp as a JSON number with no fractional part.
+ */
+export function verifyReceiptFirstV2(
+  input: ReceiptFirstV2VerificationInput
+): ReceiptFirstV2VerificationResult {
+  return verifyReceiptFirstV2Core(input, false);
+}
+
+/**
+ * Verify one Mode 1 receipt-first EIP-3009 case before settlement. There is no
+ * `settledAt`; `now` supplies the verifier current time. The lower bound does not
+ * apply before settlement: `now` and `receipt.checkedAt` must each be no later than
+ * `receipt.expiry`.
+ */
+export function verifyReceiptFirstV2PreSettlement(
+  input: ReceiptFirstV2PreSettlementInput
+): ReceiptFirstV2VerificationResult {
+  return verifyReceiptFirstV2Core(input, true);
+}
+
+function isIssuerOrigin(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:" && parsed.origin === value;
+  } catch {
+    return false;
+  }
+}
+
+export type PrecheckPolicyParseResult =
+  | { ok: true; policyObject: unknown }
+  | { ok: false; code: "POLICY_UNAVAILABLE" | "POLICY_MISMATCH" };
+
+/**
+ * Interpret a fetched `{issuer}/.well-known/precheck-policy/<hex>.json` response.
+ * Non-success status and the JSON value `null` mean unavailable. Invalid JSON, an
+ * uncanonicalizable value or a JCS digest mismatch means mismatch. A pretty-printed
+ * object whose JCS digest matches is accepted.
+ */
+export function parsePrecheckPolicyResponse(
+  statusOrResponse:
+    | number
+    | { status?: unknown; body?: unknown; policyVersion?: unknown },
+  body?: string,
+  policyVersion?: string
+): PrecheckPolicyParseResult {
+  try {
+    let status: unknown = statusOrResponse;
+    let text: unknown = body;
+    let version: unknown = policyVersion;
+    if (statusOrResponse && typeof statusOrResponse === "object") {
+      const record = statusOrResponse as Record<string, unknown>;
+      status = record.status;
+      text = record.body;
+      version = record.policyVersion ?? record.policy_version;
+    }
+    if (typeof status !== "number" || !Number.isFinite(status) || status < 200 || status >= 300) {
+      return { ok: false, code: "POLICY_UNAVAILABLE" };
+    }
+    if (typeof text !== "string") return { ok: false, code: "POLICY_MISMATCH" };
+    const parsed = policyFromBody(text);
+    if (parsed === null) return { ok: false, code: "POLICY_UNAVAILABLE" };
+    if (typeof version !== "string") return { ok: false, code: "POLICY_MISMATCH" };
+    let digest: string;
+    try {
+      digest = computePolicyVersion(parsed);
+    } catch {
+      return { ok: false, code: "POLICY_MISMATCH" };
+    }
+    if (digest !== version) return { ok: false, code: "POLICY_MISMATCH" };
+    return { ok: true, policyObject: parsed };
+  } catch {
+    return { ok: false, code: "POLICY_MISMATCH" };
+  }
+}
+
+export interface PrecheckRemoteOptions {
+  fetch?: typeof fetch;
+  timeoutMs?: number;
+  /** Maximum response body size in bytes. Defaults to 1 MiB. */
+  maxBytes?: number;
+}
+
+const PRECHECK_REMOTE_MAX_BYTES = 1_048_576;
+const PRECHECK_REMOTE_TIMEOUT_MS = 3_000;
+
+function normalizeRemoteOptions(options: PrecheckRemoteOptions | undefined): {
+  fetchImpl: typeof fetch;
+  timeoutMs: number;
+  maxBytes: number;
+} {
+  let fetchImpl: typeof fetch = globalThis.fetch;
+  let timeoutMs = PRECHECK_REMOTE_TIMEOUT_MS;
+  let maxBytes = PRECHECK_REMOTE_MAX_BYTES;
+  try {
+    if (options && typeof options === "object") {
+      if (typeof options.fetch === "function") fetchImpl = options.fetch;
+      if (typeof options.timeoutMs === "number" && Number.isFinite(options.timeoutMs) && options.timeoutMs > 0) {
+        timeoutMs = Math.min(30_000, Math.max(50, Math.floor(options.timeoutMs)));
+      }
+      if (typeof options.maxBytes === "number" && Number.isFinite(options.maxBytes) && options.maxBytes > 0) {
+        maxBytes = Math.min(8_388_608, Math.floor(options.maxBytes));
+      }
+    }
+  } catch {
+    // Malformed options keep the safe defaults.
+  }
+  return { fetchImpl, timeoutMs, maxBytes };
+}
+
+async function readLimitedText(response: Response, maxBytes: number): Promise<string | null> {
+  try {
+    if (!response || typeof response.text !== "function") return null;
+    if (typeof response.ok === "boolean" && !response.ok) return null;
+    const text = await response.text();
+    if (typeof text !== "string") return null;
+    if (text.length > maxBytes) return null;
+    return text;
+  } catch {
+    return null;
+  }
+}
+
+/** Fetch `{issuer}/.well-known/jwks.json` with HTTPS-only, no-redirect, size- and time-bounded rules. */
+export async function fetchPrecheckJwks(
+  issuer: string,
+  options?: PrecheckRemoteOptions
+): Promise<ReceiptFirstV2Jwks | null> {
+  try {
+    if (!isIssuerOrigin(issuer)) return null;
+    const { fetchImpl, timeoutMs } = normalizeRemoteOptions(options);
+    const response = await safeFetch(fetchImpl, `${issuer}/.well-known/jwks.json`, { method: "GET", headers: { accept: "application/json" } }, timeoutMs);
+    const text = await readLimitedText(response, normalizeRemoteOptions(options).maxBytes);
+    if (text === null) return null;
+    const parsed = JSON.parse(text) as unknown;
+    return isRecord(parsed) && Array.isArray(parsed.keys) ? (parsed as unknown as ReceiptFirstV2Jwks) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Fetch and parse `{issuer}/.well-known/precheck-policy/<hex>.json`. Never throws. */
+export async function fetchPrecheckPolicy(
+  issuer: string,
+  policyVersion: string,
+  options?: PrecheckRemoteOptions
+): Promise<PrecheckPolicyParseResult> {
+  try {
+    if (!isIssuerOrigin(issuer)) return { ok: false, code: "POLICY_UNAVAILABLE" };
+    if (typeof policyVersion !== "string" || !fullMatch(/^sha256:[0-9a-f]{64}$/, policyVersion)) {
+      return { ok: false, code: "POLICY_UNAVAILABLE" };
+    }
+    const { fetchImpl, timeoutMs, maxBytes } = normalizeRemoteOptions(options);
+    const hex = policyVersion.slice("sha256:".length);
+    let response: Response;
+    try {
+      response = await safeFetch(
+        fetchImpl,
+        `${issuer}/.well-known/precheck-policy/${hex}.json`,
+        { method: "GET", headers: { accept: "application/json" } },
+        timeoutMs
+      );
+    } catch {
+      return { ok: false, code: "POLICY_UNAVAILABLE" };
+    }
+    if (!response || typeof response.status !== "number" || response.status < 200 || response.status >= 300) {
+      return { ok: false, code: "POLICY_UNAVAILABLE" };
+    }
+    let text: string | null;
+    try {
+      text = typeof response.text === "function" ? await response.text() : null;
+    } catch {
+      text = null;
+    }
+    if (text === null || text.length > maxBytes) {
+      return { ok: false, code: response.status >= 200 && response.status < 300 ? "POLICY_MISMATCH" : "POLICY_UNAVAILABLE" };
+    }
+    return parsePrecheckPolicyResponse(response.status, text, policyVersion);
+  } catch {
+    return { ok: false, code: "POLICY_UNAVAILABLE" };
+  }
+}
+
+export type ReceiptFirstV2RemoteInput =
+  | (Omit<ReceiptFirstV2VerificationInput, "jwks" | "policyObject"> & {
+      jwks?: ReceiptFirstV2Jwks | null;
+      policyObject?: unknown | null;
+    })
+  | (Omit<ReceiptFirstV2PreSettlementInput, "jwks" | "policyObject"> & {
+      jwks?: ReceiptFirstV2Jwks | null;
+      policyObject?: unknown | null;
+    });
+
+export interface ReceiptFirstV2RemoteVerificationResult extends ReceiptFirstV2VerificationResult {
+  jwks: ReceiptFirstV2Jwks | null;
+  policyObject: unknown | null;
+}
+
+/**
+ * Verify a Mode 1 receipt and retrieve the issuer JWKS and content-addressed policy
+ * object over HTTPS. Supplied `jwks` / `policyObject` values are used without a fetch.
+ * Malformed input, transport failures and fetch errors never throw.
+ */
+export async function verifyPrecheckReceiptRemote(
+  input: ReceiptFirstV2RemoteInput,
+  options: PrecheckRemoteOptions = {}
+): Promise<ReceiptFirstV2RemoteVerificationResult> {
+  let issuer: string | null = null;
+  try {
+    const receiptRaw = readContextEntry(input, "receipt").value;
+    if (isRecord(receiptRaw) && typeof receiptRaw.issuer === "string") {
+      issuer = receiptRaw.issuer;
+    }
+    const preSettlement = Object.prototype.hasOwnProperty.call(input as object, "now") &&
+      readContextEntry(input, "now").present;
+    const receiptRecord = isRecord(receiptRaw) ? receiptRaw : null;
+    const intentBinding = receiptRecord && isRecord(receiptRecord.intentBinding) ? receiptRecord.intentBinding : null;
+    const policyVersion = intentBinding && typeof intentBinding.policyVersion === "string"
+      ? intentBinding.policyVersion
+      : null;
+
+    let jwks: ReceiptFirstV2Jwks | null;
+    const suppliedJwks = readContextEntry(input, "jwks");
+    if (suppliedJwks.present && suppliedJwks.value !== undefined) {
+      jwks = (suppliedJwks.value ?? null) as ReceiptFirstV2Jwks | null;
+    } else if (isIssuerOrigin(issuer)) {
+      jwks = await fetchPrecheckJwks(issuer, options);
+    } else {
+      jwks = null;
+    }
+
+    let policyObject: unknown;
+    const suppliedPolicy = readContextEntry(input, "policyObject");
+    const suppliedBody = readContextEntry(input, "policyBody");
+    if (suppliedPolicy.present && suppliedPolicy.value !== undefined) {
+      policyObject = suppliedPolicy.value;
+    } else if (typeof suppliedBody.value === "string") {
+      policyObject = policyFromBody(suppliedBody.value);
+    } else if (isIssuerOrigin(issuer) && policyVersion !== null) {
+      const parsedPolicy = await fetchPrecheckPolicy(issuer, policyVersion, options);
+      if (parsedPolicy.ok) policyObject = parsedPolicy.policyObject;
+      else if (parsedPolicy.code === "POLICY_UNAVAILABLE") policyObject = null;
+      else policyObject = { __invalidPrecheckPolicy: true };
+    } else {
+      policyObject = null;
+    }
+
+    const base: Record<string, unknown> = {
+      receipt: receiptRaw,
+      accepted: readContextEntry(input, "accepted").value,
+      authorization: readContextEntry(input, "authorization").value,
+      requestedUrl: readContextEntry(input, "requestedUrl").value,
+      jwks,
+      policyObject,
+      publicSuffixes: readContextEntry(input, "publicSuffixes").value,
+    };
+    const acceptedKeysEntry = readContextEntry(input, "acceptedKeys");
+    if (acceptedKeysEntry.present) base.acceptedKeys = acceptedKeysEntry.value;
+    if (suppliedBody.present) base.policyBody = suppliedBody.value;
+    if (preSettlement) {
+      base.now = readContextEntry(input, "now").value;
+    } else {
+      const settled = readContextEntry(input, "settledAt");
+      if (!settled.present) {
+        // Keep the key absent so the verifier reports MISSING_FIELD.
+      } else {
+        base.settledAt = settled.value;
+      }
+    }
+    const result = preSettlement
+      ? verifyReceiptFirstV2PreSettlement(base as unknown as ReceiptFirstV2PreSettlementInput)
+      : verifyReceiptFirstV2(base as unknown as ReceiptFirstV2VerificationInput);
+    return { ...result, jwks, policyObject: policyObject === undefined ? null : policyObject };
+  } catch {
+    return { ...makeResult("MISSING_FIELD", issuer, null), jwks: null, policyObject: null };
   }
 }
 

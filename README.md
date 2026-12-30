@@ -4,23 +4,114 @@
 
 Drop-in x402 pre-payment circuit breaker, Spend Guard, async Rail Risk telemetry, and co-signed Valid8tion delivery receipts across EVM and Solana networks.
 
+## 0.9.0: pre-settlement verification, delivery evidence, Python parity and the ZeroDev demo
+
+- **Pre-settlement receipt-first verification.** `verifyReceiptFirstV2PreSettlement(input)` checks a Mode 1 receipt before settlement using `now` instead of `settledAt`; `verifyReceiptFirstV2` post-settlement behavior is unchanged. Remote helpers `parsePrecheckPolicyResponse`, `fetchPrecheckJwks`, `fetchPrecheckPolicy` and `verifyPrecheckReceiptRemote` fetch issuer material over HTTPS-only, no-redirect, bounded requests. `attachPrecheckFacilitator(facilitator, options)` registers the `precheck` extension on an x402 facilitator and attaches the gate hooks.
+- **Signed delivery evidence.** `valid8.delivery-evidence.v1` records what its signer states about delivery (`delivered`, `not_delivered`, `partial`). It is separate from Mode 1 receipt-first and from the existing `Valid8tionDeliveryReceipt`; `ClearanceDeliveryEvidence` is unchanged. Frozen vectors in `test-fixtures/delivery-evidence/vectors.json` (SHA-256 `27c0bb4cc4ef1859dc8fbadba22effb3f1270424cc516d8b9900e4368a5a67b6`) cover every code.
+- **Python parity.** `python/` is at 0.9.0 with `receipt_first.py`, `precheck_gate.py` and `delivery_evidence.py`, keeps all 0.3.0 exports and tests, and adds `cryptography` for Ed25519. Run the shared-fixture and fuzz tests with `pytest` in `python/`; `npm run parity` generates seeded mutations and fails on any TypeScript/Python difference (set `PYTHON` to the Python interpreter that has `cryptography` installed).
+- **ZeroDev receipt demo.** `examples/zerodev-receipt-demo/` is an unaudited offline demo plus an opt-in Base Sepolia script. Every transaction and user operation carries Builder Code `bc_32m3uifx`. Read its README before using the onchain hook: it checks the ECDSA ClearancePass from signer `0x322d97c9a57B828808950c74ab8e091812FFb41e`, root validation bypasses hooks, and standard x402 exact payments are signed offchain and do not pass through an ERC-7579 hook.
+- **Conformance.** Mode 1 receipt-first is pinned to suite commit `3282f25617e236460fcae8831b8d3b1e2ad1264c` at 125/125 suite cases (`vectors.json` `319c7c44…` 109, `buyer_list.json` `fc33a78a…` 12, `policy_fetch.json` `48b65caf…` 4) plus 6/6 proposed (`proposed.json` `56865cb7…`) for 131 total, and the gate stays at 54/54 (`c037a591…`). Authorization fields given as JSON numbers match only when exact integers (`|n| < 2^53`, finite); larger or non-finite numbers match nothing (`PAYMENT_NOT_TERMS`, `NONCE_NOT_RECEIPT_DIGEST`, `PAYER_MISMATCH`, or `AUTHORIZATION_OUTLIVES_RECEIPT` for `validBefore`). Present null context keys give `TERMS_MISMATCH` (`accepted`), `NONCE_NOT_RECEIPT_DIGEST` (`authorization`) and `RESOURCE_MISMATCH` (`requestedUrl`); `publicSuffixes: null` uses only the default `*` rule. `policyFromBody()` and the `policyBody` context key parse a fetched policy response: non-JSON or another policy gives `POLICY_MISMATCH`, JSON `null` gives `POLICY_UNAVAILABLE`, and a pretty-printed JCS-equal body gives `BOUND`. No `r5` fixture set exists in the repository or at the pinned suite commit. No new npm runtime dependency was added.
+
+```ts
+// Pre-settlement check, offline or remote
+import {
+  verifyPrecheckReceiptRemote,
+  verifyReceiptFirstV2PreSettlement,
+} from "valid8tion-x402";
+
+const verdict = verifyReceiptFirstV2PreSettlement({
+  receipt,
+  accepted,
+  authorization,
+  requestedUrl: "https://seller.example/api/paid",
+  jwks,
+  policyObject,
+  publicSuffixes: ["example", "com"],
+  now: Math.floor(Date.now() / 1000),
+});
+
+const remote = await verifyPrecheckReceiptRemote({
+  receipt,
+  accepted,
+  authorization,
+  requestedUrl: "https://seller.example/api/paid",
+  publicSuffixes: ["example", "com"],
+});
+```
+
+```ts
+// Delivery evidence: what the signer states about delivery
+import {
+  createDeliveryEvidence,
+  verifyDeliveryEvidenceRemote,
+} from "valid8tion-x402";
+
+const created = await createDeliveryEvidence(
+  {
+    issuer: "https://issuer.example",
+    receiptDigest, // 0x-prefixed Mode 1 receipt digest
+    termsHash, // 0x-prefixed accepted terms hash
+    outcome: "delivered",
+    deliveredAt,
+    checkedAt,
+    expiry,
+    keyId: "key-1",
+  },
+  { sign: async (digest) => signEd25519(digest) }
+);
+if (created.ok) {
+  const check = await verifyDeliveryEvidenceRemote({
+    evidence: created.evidence,
+    receipt,
+    accepted,
+  });
+  console.log(check.result); // BOUND or a DELIVERY_EVIDENCE_CODES value
+}
+```
+
+```ts
+// Attach the precheck gate to a facilitator
+import { attachPrecheckFacilitator } from "valid8tion-x402";
+
+attachPrecheckFacilitator(facilitator, {
+  mode: "enforce", // only BOUND proceeds; shadow always allows and reports
+  jwks: issuerJwks,
+  policyObject,
+  publicSuffixes,
+  acceptedKeys: [issuerThumbprint],
+});
+```
+
+```python
+# Python 0.9.0
+from valid8tion_x402 import (
+    create_delivery_evidence,
+    create_precheck_gate,
+    verify_receipt_first_v2_pre_settlement,
+)
+
+verdict = verify_receipt_first_v2_pre_settlement({...})
+gate = create_precheck_gate({"mode": "enforce", "jwks": jwks, "policy_object": policy, "public_suffixes": suffixes})
+created = create_delivery_evidence({...}, sign=lambda digest, unsigned: signature_bytes)
+```
+
 ## 0.8.1: verification context, policy mapping, no-throw entry points and the gate clock
 
-- `verifyReceiptFirstV2` keeps the Mode 1 conformance at 99/99 suite cases at `04362439795421d05427385d180f68133335126b` (87 `vectors.json` + 12 `buyer_list.json`) plus 6/6 proposed `proposed.json` cases, in ESM and CJS through the root and `./receipt-first-v2` exports. `checkedAt` and `expiry` remain JSON numbers with no fractional part, judged on the parsed value.
+- `verifyReceiptFirstV2` is pinned to Mode 1 conformance suite commit `3282f25617e236460fcae8831b8d3b1e2ad1264c` at 125/125 suite cases (109 `vectors.json` + 12 `buyer_list.json` + 4 `policy_fetch.json`) plus 6/6 proposed `proposed.json` cases, in ESM and CJS through the root and `./receipt-first-v2` exports. `checkedAt` and `expiry` remain JSON numbers with no fractional part, judged on the parsed value.
 - The verification context check runs before the result-code table. `accepted`, `authorization`, `requestedUrl`, `jwks`, `policyObject` and `publicSuffixes` must be present and not `undefined`, else `MISSING_FIELD`. After settlement, `settledAt` must be a JSON number with no fractional part; absent, `null`, string, fractional, boolean, list and object values return `MISSING_FIELD` without coercion. A present `null` stays present: `policyObject: null` gives `POLICY_UNAVAILABLE`, `jwks: null` gives `KEY_NOT_PUBLISHED`, and the other `null` values keep their prior results.
 - Policy values map as follows: a non-JSON string or different object returns `POLICY_MISMATCH`; a parsed pretty-printed policy whose JCS digest matches returns `BOUND`; `null` returns `POLICY_UNAVAILABLE`. In the gate, a throwing or rejecting `resolvePolicy` returns `POLICY_UNAVAILABLE` in enforce and shadow mode, and shadow still allows. A `null` result returns `POLICY_UNAVAILABLE`, a non-JSON string returns `POLICY_MISMATCH`, and a parsed pretty-printed policy returns `BOUND`.
 - `createPrecheckGate`, `attachPrecheckGate`, `extractPrecheckReceipt`, `getPrecheckExtension`, `validateExtensions` and `verifyReceiptFirstV2` do not throw on malformed input, throwing proxies, revoked proxies or throwing getters. Gate hooks report `GATE_ERROR` for context or configuration read failures; shadow allows and reports.
 - The gate `clockSkewSeconds` option now defaults to `0`, so `settled_before_check` through the gate returns `OUTSIDE_RECEIPT_WINDOW`. `clockSkewSeconds` is only an explicit opt-in legacy allowance. The frozen gate vectors keep the same SHA-256 `c037a59150d7afc828c8459b4b84709ba13cd4e7ba71b36ed4ea28e37e083867` and all 54 still pass; the vector `clock_slightly_before_checkedAt_allowed` encodes the old 60-second default and is run with explicit `clockSkewSeconds: 60`.
 - Tests cover timestamp literals, `settledAt` and context rules, policy mapping, proxy no-throw checks, and seeded fuzz with 3500 context mutations plus 1000 option mutations (zero throws, shadow always allows, enforce allows only `BOUND`).
 
-## 0.8.0: Mode 1 conformance at 99/99 + 6/6 proposed, and the precheck gate
+## 0.8.0: Mode 1 conformance (now 125/125 pinned + 6/6 proposed), and the precheck gate
 
-- Vendored Mode 1 receipt-first fixtures updated to suite commit `04362439795421d05427385d180f68133335126b`: 87 `vectors.json` cases, 12 `buyer_list.json` cases, and 6 proposed `proposed.json` cases, 99/99 suite cases plus 6/6 proposed cases in ESM and CJS through the root and subpath exports.
-- `verifyReceiptFirstV2` retires `EXPIRED`: every malformed, absent, null, or empty `authorization.validBefore` returns `AUTHORIZATION_OUTLIVES_RECEIPT`. String, fractional, boolean, null, list, and object `checkedAt` or `expiry` values return `MISSING_FIELD` before `WRONG_MODE`; whole numbers outside the safe integer range return `NOT_CANONICAL`. `termsHash` is exact lowercase. Non-scalar values never match. The header cites x402 PR #4953, and the verifier source hash is pinned by a test.
+- Vendored Mode 1 receipt-first fixtures are pinned to suite commit `3282f25617e236460fcae8831b8d3b1e2ad1264c`: 109 `vectors.json` cases, 12 `buyer_list.json` cases, 4 `policy_fetch.json` cases, and 6 proposed `proposed.json` cases, 125/125 pinned suite cases plus 6/6 proposed cases in ESM and CJS through the root and subpath exports.
+- `verifyReceiptFirstV2` retires `EXPIRED`: every malformed, absent, null, or empty `authorization.validBefore` returns `AUTHORIZATION_OUTLIVES_RECEIPT`. String, fractional, boolean, null, list, and object `checkedAt` or `expiry` values return `MISSING_FIELD` before `WRONG_MODE`; whole numbers outside the exact integer range return `NOT_CANONICAL`. `termsHash` is exact lowercase. Non-scalar values never match. The header cites x402 PR #4953, and the verifier source hash is pinned by a test.
 - Added the offline precheck gate for the x402 `precheck` extension: `createPrecheckGate(options)` and `attachPrecheckGate(server, options)`, with helpers `extractPrecheckReceipt`, `getPrecheckExtension`, `getPrecheckReceipt`, `validateExtensions`, `validatePrecheckExtensions`, `PRECHECK_EXTENSION_KEY`, and `PRECHECK_GATE_REASONS`. Also exported from `valid8tion-x402/precheck-gate`.
 - Gate hooks `onBeforeVerify` and `onBeforeSettle` never throw and never mutate inputs. `shadow` always allows and reports through `onDecision`. `enforce` allows only `BOUND` and aborts with the result code; internal errors and invalid configuration abort with `GATE_ERROR`. The gate is offline: no network calls and no onchain writes.
 - Frozen gate vectors: 54 cases in `test-fixtures/precheck-gate/vectors.json`, SHA-256 `c037a59150d7afc828c8459b4b84709ba13cd4e7ba71b36ed4ea28e37e083867`, signed with a deterministic test-only Ed25519 key.
-- Tests cover the 105 suite cases through the gate, the 54 frozen vectors, the coverage list, and 3500 seeded fuzz mutations. The npm tarball does not contain fixtures or examples; the repository has them, with examples at https://github.com/TyFuGotchu/valid8tion-x402/tree/main/examples and fixtures at https://github.com/TyFuGotchu/valid8tion-x402/tree/main/test-fixtures/receipt-first.
+- Tests cover all 131 suite cases through the gate, the 54 frozen vectors, the coverage list, and 3500 seeded fuzz mutations. The npm tarball does not contain fixtures or examples; the repository has them, with examples at https://github.com/TyFuGotchu/valid8tion-x402/tree/main/examples and fixtures at https://github.com/TyFuGotchu/valid8tion-x402/tree/main/test-fixtures/receipt-first.
 
 ```ts
 import { attachPrecheckGate, createPrecheckGate } from "valid8tion-x402";
@@ -46,7 +137,7 @@ attachPrecheckGate(resourceServer, {
 });
 ```
 
-`verifyReceiptFirstV2` conformance stays at 87/87 `vectors.json` + 12/12 `buyer_list.json` = 99/99, plus 6/6 proposed `proposed.json` cases. The `authorizePaymentIntent` result includes `receiptV2` and `x402ReceiptV2`. For a Mode 1 receipt, the EIP-3009 nonce is `x402ReceiptV2.receiptDigest`, not `receiptHash`. `receiptHash` binding is the separate Valid8 clearance receipt format. See [test-fixtures/receipt-first](https://github.com/TyFuGotchu/valid8tion-x402/tree/main/test-fixtures/receipt-first).
+`verifyReceiptFirstV2` conformance is 109/109 `vectors.json` + 12/12 `buyer_list.json` + 4/4 `policy_fetch.json` = 125/125, plus 6/6 proposed `proposed.json` cases. The `authorizePaymentIntent` result includes `receiptV2` and `x402ReceiptV2`. For a Mode 1 receipt, the EIP-3009 nonce is `x402ReceiptV2.receiptDigest`, not `receiptHash`. `receiptHash` binding is the separate Valid8 clearance receipt format. See [test-fixtures/receipt-first](https://github.com/TyFuGotchu/valid8tion-x402/tree/main/test-fixtures/receipt-first).
 
 ## 0.7.1: Mode 1 receipt-first conformance at 93/93
 
@@ -167,7 +258,7 @@ Both examples verify the Phase 1 EIP-712 `ClearancePass`: domain `name: "Valid8K
 
 ## 0.5.4: x402 receipt-first v2 conformance verifier
 
-`verifyReceiptFirstV2(input)` implements the frozen x402 `#4932` Mode 1 receipt-first rules and the section 3 and result-code changes in x402 PR `#4953`: strict RFC 8785 JCS, mandatory explicit `alg`, Ed25519 over the raw 32-byte receipt digest with issuer JWKS lookup, content-addressed `intentBinding.policyVersion` (`sha256:<hex>`), `payToProof` outcomes, Public Suffix List owner isolation with the default `*` rule, and the buyer `acceptedKeys` allowlist evaluated last. JCS rejects non-finite numbers, numbers with an absolute value at or above `2^53`, and unpaired UTF-16 surrogates; object keys sort by UTF-16 code units and valid non-ASCII keys are allowed. Every malformed, missing, null, or empty `authorization.validBefore` returns `AUTHORIZATION_OUTLIVES_RECEIPT`. String timestamps in the receipt return `MISSING_FIELD` before `WRONG_MODE`, whole numbers outside the safe integer range return `NOT_CANONICAL`, and `termsHash` must match the exact lowercase digest. Non-canonical receipt or accepted terms return `NOT_CANONICAL` between `WRONG_MODE` and `NONCE_NOT_RECEIPT_DIGEST`. The repository vendors the 87+12 fixtures at `04362439795421d05427385d180f68133335126b` and passes 99/99, plus 6/6 proposed cases; see [test-fixtures/receipt-first](https://github.com/TyFuGotchu/valid8tion-x402/tree/main/test-fixtures/receipt-first). The ZeroDev Kernel ERC-7579 hook example is in [examples/zerodev-kernel-hook](https://github.com/TyFuGotchu/valid8tion-x402/tree/main/examples/zerodev-kernel-hook).
+`verifyReceiptFirstV2(input)` implements the frozen x402 `#4932` Mode 1 receipt-first rules and the section 3 and result-code changes in x402 PR `#4953`: strict RFC 8785 JCS, mandatory explicit `alg`, Ed25519 over the raw 32-byte receipt digest with issuer JWKS lookup, content-addressed `intentBinding.policyVersion` (`sha256:<hex>`), `payToProof` outcomes, Public Suffix List owner isolation with the default `*` rule, and the buyer `acceptedKeys` allowlist evaluated last. JCS rejects non-finite numbers, numbers with an absolute value at or above `2^53`, and unpaired UTF-16 surrogates; object keys sort by UTF-16 code units and valid non-ASCII keys are allowed. Every malformed, missing, null, or empty `authorization.validBefore` returns `AUTHORIZATION_OUTLIVES_RECEIPT`. Authorization fields given as JSON numbers match only as finite exact integers below `2^53`, so larger or non-finite numbers match nothing. String timestamps in the receipt return `MISSING_FIELD` before `WRONG_MODE`, whole numbers outside the exact integer range return `NOT_CANONICAL`, and `termsHash` must match the exact lowercase digest. Non-canonical receipt or accepted terms return `NOT_CANONICAL` between `WRONG_MODE` and `NONCE_NOT_RECEIPT_DIGEST`. The repository vendors the 109+12+4=125 pinned fixtures at `3282f25617e236460fcae8831b8d3b1e2ad1264c` and passes 125/125, plus 6/6 proposed cases; see [test-fixtures/receipt-first](https://github.com/TyFuGotchu/valid8tion-x402/tree/main/test-fixtures/receipt-first). The ZeroDev Kernel ERC-7579 hook example is in [examples/zerodev-kernel-hook](https://github.com/TyFuGotchu/valid8tion-x402/tree/main/examples/zerodev-kernel-hook).
 
 ```ts
 import { verifyReceiptFirstV2 } from "valid8tion-x402";
@@ -351,7 +442,7 @@ const response = await guardedFetch("https://seller.example/api/paid", undefined
 ```
 
 Pass `agentId` for one target, or `agentIds` with `{ batch: true }` for 1 to 50 IDs
-per batch call. Larger lists split into chunks of 50. An ID outside the safe integer
+per batch call. Larger lists split into chunks of 50. An ID outside the exact integer
 range fails the batch instead of being sent in a shortened form. Use `precheckHeaders`
 to send a precheck payment header when the batch endpoint requires one.
 
@@ -602,6 +693,13 @@ rewritten.
 Warnings use `{ code, message, agentId?, details? }`. Receipt warning codes include
 `response_hash_mismatch`, `seller_signature_invalid`, `buyer_mismatch`,
 `receipt_submission_failed`, and `receipt_rejected`.
+
+## 0.9.0 additions
+
+- Facilitator receipt verifier: `createFacilitatorReceiptVerifier`, `verifyFacilitatorReceipt` and `attachFacilitatorReceiptVerifier` from `valid8tion-x402/facilitator-receipt`. It registers the `precheck` extension and hooks `onBeforeVerify` and `onBeforeSettle` on an x402 facilitator.
+- Express and Hono middleware: `createExpressPrecheckMiddleware` and `createHonoPrecheckMiddleware` from `valid8tion-x402/http-middleware`, with no framework dependency. They read the x402 `PaymentPayload` from the request body or `X-PAYMENT` header and return a 402 JSON body with `code` and `reason` when blocked. Headers over 64 KiB and bodies over 1 MiB are blocked.
+- Buyer auto-attach: `attachValid8Fetch` and `attachValid8Axios` from `valid8tion-x402/auto-attach` (aliases `autoAttachValid8Fetch`, `autoAttachValid8Axios`). Both are fail-closed by default; set `failClosed: false` to warn and continue.
+- Integrator attribution: pass `integrator` to any client or guard to send `X-Valid8-Integrator`. Helpers `VALID8_INTEGRATOR_HEADER`, `normalizeIntegrator`, `integratorHeaders` and `withIntegratorHeader` are in `valid8tion-x402/attribution`.
 
 ## Build and test
 

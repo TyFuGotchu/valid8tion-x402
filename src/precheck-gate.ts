@@ -1,4 +1,5 @@
 import {
+  policyFromBody,
   verifyReceiptFirstV2,
   type ReceiptFirstV2Jwks,
   type ReceiptFirstV2Receipt,
@@ -97,11 +98,13 @@ export interface PrecheckGateOptions {
   policyObject?: unknown;
   /** Alias for policyObject. */
   policy?: unknown;
+  /** Text of a fetched 200 policy response; parsed with policyFromBody() and used as policyObject. */
+  policyBody?: unknown;
   /** Optional policy resolver. A throw or rejection reports POLICY_UNAVAILABLE. */
   resolvePolicy?: (
     context: PrecheckHookContext
   ) => unknown | Promise<unknown>;
-  publicSuffixes?: readonly string[];
+  publicSuffixes?: readonly string[] | null;
   acceptedKeys?: readonly string[] | null;
   /** Clock in Unix seconds. Defaults to Math.floor(Date.now() / 1000). */
   now?: () => number;
@@ -138,6 +141,10 @@ export interface PrecheckGateServerLike {
   onBeforeSettle?: (hook: PrecheckHookFn) => unknown;
 }
 
+export interface PrecheckFacilitatorLike extends PrecheckGateServerLike {
+  registerExtension?: (extension: { key: string }) => unknown;
+}
+
 export type PrecheckExtensionValidationResult =
   | { valid: true }
   | {
@@ -151,6 +158,7 @@ const PRECHECK_GATE_OPTION_KEYS = [
   "jwks",
   "policyObject",
   "policy",
+  "policyBody",
   "resolvePolicy",
   "publicSuffixes",
   "acceptedKeys",
@@ -365,10 +373,11 @@ function configErrorFor(options: unknown): string | null {
   }
   if (
     options.publicSuffixes !== undefined &&
+    options.publicSuffixes !== null &&
     (!Array.isArray(options.publicSuffixes) ||
       options.publicSuffixes.some((suffix) => typeof suffix !== "string"))
   ) {
-    return "publicSuffixes must be an array of strings";
+    return "publicSuffixes must be an array of strings or null";
   }
   if (
     options.jwks !== undefined &&
@@ -708,7 +717,9 @@ export function createPrecheckGate(options: PrecheckGateOptions = {}): PrecheckG
 
       let policyObject: unknown;
       let policyResolverFailed = false;
-      if (hasOwn(safeOptions, "policyObject")) policyObject = safeOptions.policyObject;
+      if (hasOwn(safeOptions, "policyBody") && typeof safeOptions.policyBody === "string") {
+        policyObject = policyFromBody(safeOptions.policyBody);
+      } else if (hasOwn(safeOptions, "policyObject")) policyObject = safeOptions.policyObject;
       else if (hasOwn(safeOptions, "policy")) policyObject = safeOptions.policy;
       else if (typeof safeOptions.resolvePolicy === "function") {
         try {
@@ -853,4 +864,21 @@ export function attachPrecheckGate<T extends PrecheckGateServerLike>(
     // A frozen or proxy server still gets any hooks registered through its methods.
   }
   return server as T & { precheckGate: PrecheckGate };
+}
+
+/**
+ * Register the precheck extension on an x402 facilitator and attach the gate hooks.
+ * A facilitator without `registerExtension` receives the hooks only. Never throws.
+ */
+export function attachPrecheckFacilitator<T extends PrecheckFacilitatorLike>(
+  facilitator: T,
+  options: PrecheckGateOptions = {}
+): T & { precheckGate: PrecheckGate } {
+  try {
+    const register = facilitator ? (facilitator as PrecheckFacilitatorLike).registerExtension : undefined;
+    if (typeof register === "function") register.call(facilitator, { key: PRECHECK_EXTENSION_KEY });
+  } catch {
+    // A throwing proxy or getter must not throw from attach.
+  }
+  return attachPrecheckGate(facilitator, options);
 }

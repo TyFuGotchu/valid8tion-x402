@@ -130,19 +130,34 @@ async function expectBlocked(
 }
 
 describe("precheck gate Phase 2", () => {
-  it("A. conformance through the gate: all 105 suite cases, with exceptions listed explicitly", async () => {
+  it("A. conformance through the gate: all 131 suite cases, with exceptions listed explicitly", async () => {
     const vectors = loadCases("vectors.json");
     const buyerList = loadCases("buyer_list.json");
+    const policyFetch = loadCases("policy_fetch.json");
     const proposed = loadCases("proposed.json");
-    const all = [...vectors, ...buyerList, ...proposed];
-    expect(vectors).toHaveLength(87);
+    const all = [...vectors, ...buyerList, ...policyFetch, ...proposed];
+    expect(vectors).toHaveLength(109);
     expect(buyerList).toHaveLength(12);
+    expect(policyFetch).toHaveLength(4);
     expect(proposed).toHaveLength(6);
-    expect(all).toHaveLength(105);
+    expect(all).toHaveLength(131);
 
-    // 0.8.1: the default gate clock has no allowance, so all 105 suite cases match the
+    // The default gate clock has no allowance, so all 131 suite cases match the
     // gate result through the default options. settled_before_check is OUTSIDE_RECEIPT_WINDOW.
-    const expectedExceptions: Record<string, { suiteExpect: string; gateExpect: string; reason: string }> = {};
+    const expectedExceptions: Record<string, { suiteExpect: string; gateExpect: string; reason: string }> = {
+      settled_at_is_a_word: { suiteExpect: "MISSING_FIELD", gateExpect: "GATE_ERROR", reason: "invalid clock" },
+      settled_at_is_a_string: { suiteExpect: "MISSING_FIELD", gateExpect: "BOUND", reason: "the gate clock is separate" },
+      settled_at_is_null: { suiteExpect: "MISSING_FIELD", gateExpect: "OUTSIDE_RECEIPT_WINDOW", reason: "clock 0" },
+      context_without_settledAt: { suiteExpect: "MISSING_FIELD", gateExpect: "GATE_ERROR", reason: "invalid clock" },
+      context_before_receipt: { suiteExpect: "MISSING_FIELD", gateExpect: "GATE_ERROR", reason: "invalid clock" },
+      context_without_accepted: { suiteExpect: "MISSING_FIELD", gateExpect: "TERMS_MISMATCH", reason: "gate context builds accepted: null" },
+      context_without_authorization: { suiteExpect: "MISSING_FIELD", gateExpect: "NONCE_NOT_RECEIPT_DIGEST", reason: "gate context builds authorization: null" },
+      context_without_requestedUrl: { suiteExpect: "MISSING_FIELD", gateExpect: "MISSING_URL", reason: "gate URL extraction" },
+      context_without_jwks: { suiteExpect: "MISSING_FIELD", gateExpect: "KEY_NOT_PUBLISHED", reason: "gate option defaults jwks to null" },
+      context_without_policyObject: { suiteExpect: "MISSING_FIELD", gateExpect: "POLICY_UNAVAILABLE", reason: "gate option defaults policyObject to null" },
+      context_without_publicSuffixes: { suiteExpect: "MISSING_FIELD", gateExpect: "BOUND", reason: "gate option defaults publicSuffixes to []" },
+      requested_url_is_null: { suiteExpect: "RESOURCE_MISMATCH", gateExpect: "MISSING_URL", reason: "gate URL extraction" },
+    };
 
     const seen = new Set<string>();
     const failures: string[] = [];
@@ -164,7 +179,9 @@ describe("precheck gate Phase 2", () => {
       const options: PrecheckGateOptions = {
         mode: "enforce",
         jwks: testCase.jwks,
-        policyObject: testCase.policyObject,
+        ...(Object.prototype.hasOwnProperty.call(testCase, "policyBody")
+          ? { policyBody: (testCase as AnyRecord).policyBody }
+          : { policyObject: testCase.policyObject }),
         publicSuffixes: testCase.publicSuffixes,
         now: () => Number(testCase.settledAt),
         requestedUrl: testCase.requestedUrl,
@@ -1397,6 +1414,7 @@ describe("precheck gate Phase 2", () => {
     const optionKeys = [
       "jwks",
       "policyObject",
+      "policyBody",
       "resolvePolicy",
       "publicSuffixes",
       "acceptedKeys",

@@ -1,4 +1,5 @@
 import { createHash, createHmac, createPrivateKey, randomUUID, sign as cryptoSign } from "node:crypto";
+import { integratorHeaders } from "./attribution.js";
 
 /** Zero-latency async post-settlement shadow telemetry. Never blocks settlement. */
 
@@ -41,6 +42,8 @@ export interface SettlementTelemetryQueueOptions {
   flushIntervalMs?: number;
   /** Optional signed X-VALID8-FACILITATOR attribution header options. */
   header?: FacilitatorHeaderSignerOptions;
+  /** Optional integrator id sent as X-Valid8-Integrator. */
+  integrator?: string;
   /** Custom fetch implementation. */
   fetchImpl?: typeof fetch;
   /** Custom clock in Unix milliseconds. */
@@ -206,6 +209,7 @@ export function createSettlementTelemetryQueue(
     let headers: Record<string, string> = {
       "content-type": "application/json",
       accept: "application/json",
+      ...integratorHeaders(options.integrator),
     };
     if (options.header) {
       try {

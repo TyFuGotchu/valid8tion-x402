@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { integratorHeaders } from "./attribution.js";
 import { VALID8_API_TIMEOUT_MS, safeFetch } from "./safe-fetch.js";
 import {
   createSettlementTelemetryQueue,
@@ -27,6 +28,8 @@ export interface FacilitatorCircuitBreakerOptions {
   apiKey?: string;
   /** Optional $VLD8 wallet sent as X-Valid8-Wallet. */
   wallet?: string;
+  /** Optional integrator id sent as X-Valid8-Integrator. */
+  integrator?: string;
   /** Custom fetch implementation. Defaults to global fetch. */
   fetch?: typeof fetch;
   /** Custom clock in Unix milliseconds. Defaults to Date.now. */
@@ -194,7 +197,7 @@ export function createFacilitatorCircuitBreaker(
     const headers: Record<string, string> = { accept: "application/json" };
     if (apiKey) headers["x-valid8-key"] = apiKey;
     if (wallet) headers["x-valid8-wallet"] = wallet;
-    return headers;
+    return { ...headers, ...integratorHeaders(options.integrator) };
   }
 
   function timedOutResult(agentId?: string): FacilitatorCircuitBreakerResult {
@@ -935,6 +938,7 @@ export function attachValid8ToFacilitator<T extends X402FacilitatorLike>(
       facilitatorId: queueOptions.facilitatorId ?? options.facilitatorId,
       now: queueOptions.now ?? options.now,
       fetchImpl: queueOptions.fetchImpl ?? options.fetch,
+      integrator: queueOptions.integrator ?? options.integrator,
     });
   }
   if (telemetryQueue && typeof facilitator.onAfterSettle === "function") {

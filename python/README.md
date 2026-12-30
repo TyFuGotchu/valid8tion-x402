@@ -1,0 +1,290 @@
+# valid8tion-x402 (Python)
+
+Pre-payment liveness circuit breaker and trust layer SDK for Base AI agents and x402 facilitators.
+
+- Read-only by default. The SDK never holds funds, private keys, or seed phrases.
+- Sync and async clients built on `httpx`.
+- Python 3.9+ with two runtime dependencies: `httpx` and `cryptography` (Ed25519 verification).
+- Canonical product API: https://quicksilveralgo.com
+- Weekly live report: https://quicksilveralgo.com/valid8/reports/weekly
+- Package page (after PyPI publish): https://pypi.org/project/valid8tion-x402/
+
+## 0.9.0: receipt-first v2, precheck gate and delivery evidence
+
+Version 0.9.0 ports the TypeScript receipt-first v2 verifier, the offline precheck gate and signed delivery evidence. All 0.3.0 exports and tests are kept. `cryptography` is required for Ed25519 verification.
+
+- `valid8tion_x402.receipt_first`: `canonicalize_jcs`, `compute_receipt_digest`, `compute_terms_hash`, `compute_policy_version`, `rfc7638_thumbprint`, `verify_receipt_first_v2`, `verify_receipt_first_v2_pre_settlement`, `parse_precheck_policy_response`, `policy_from_body`, plus remote helpers `fetch_precheck_jwks`, `fetch_precheck_policy` and `verify_precheck_receipt_remote`. The verifier accepts `policyBody` (the text of a 200 policy response) in place of `policyObject`; the gate accepts `policy_body` / `policyBody`.
+- `valid8tion_x402.precheck_gate`: `create_precheck_gate`, `attach_precheck_gate`, `attach_precheck_facilitator`, `extract_precheck_receipt`, `get_precheck_extension`, `get_precheck_receipt`, `validate_extensions`. Options accept snake_case and camelCase names; the default clock skew is 0.
+- `valid8tion_x402.delivery_evidence`: `DELIVERY_EVIDENCE_SCHEMA`, `DELIVERY_EVIDENCE_CODES`, `compute_delivery_evidence_digest`, `create_delivery_evidence`, `verify_delivery_evidence`, `build_delivery_report_message`, `request_delivery_evidence` and `verify_delivery_evidence_remote`. Evidence records what its signer states about delivery and is separate from Mode 1 receipts.
+
+```python
+from valid8tion_x402 import (
+    create_delivery_evidence,
+    create_precheck_gate,
+    verify_receipt_first_v2_pre_settlement,
+)
+
+verdict = verify_receipt_first_v2_pre_settlement({
+    "receipt": receipt,
+    "accepted": accepted,
+    "authorization": authorization,
+    "requested_url": "https://seller.example/api/paid",
+    "jwks": jwks,
+    "policy_object": policy,
+    "public_suffixes": ["example", "com"],
+    "now": 1798300060,
+})
+
+gate = create_precheck_gate({
+    "mode": "enforce",
+    "jwks": jwks,
+    "policy_object": policy,
+    "public_suffixes": ["example", "com"],
+})
+
+created = create_delivery_evidence(
+    {
+        "issuer": "https://issuer.example",
+        "receipt_digest": receipt_digest,
+        "terms_hash": terms_hash,
+        "outcome": "delivered",
+        "delivered_at": 1798300065,
+        "checked_at": 1798300060,
+        "expiry": 1798300300,
+        "key_id": "key-1",
+    },
+    sign=lambda digest, unsigned: signature_bytes,
+)
+```
+
+Tests read the shared fixtures in `../test-fixtures` and run 3000 seeded fuzz mutations with no exceptions. Run them from `python/` with `pytest`. The parity script at the repository root (`npm run parity`) compares the TypeScript and Python implementations on seeded mutations and fails on any difference; set `PYTHON` to an interpreter with `cryptography` installed.
+
+## Install
+
+```bash
+pip install valid8tion-x402
+```
+
+## Quickstart: check an agent before paying
+
+```python
+from valid8tion_x402 import Valid8Client
+
+with Valid8Client() as valid8:
+    guard = valid8.facilitator_pre_settle_guard(1238436)
+    if not guard["allow"]:
+        raise RuntimeError(f"Blocked before payment: {guard['reason']}")
+
+    quote = valid8.get_agent_precheck_quote(1238436)
+    if quote["requires_payment"]:
+        print(quote["scheme"], quote["network"], quote["amount"], quote["pay_to"])
+        print("bazaar:", quote["bazaar"])
+        print("builder code:", quote["builder_code"])
+        print("offer receipt:", quote["offer_receipt"])
+    else:
+        print("Free precheck:", quote["body"])
+```
+
+`get_agent_precheck_quote` calls `https://quicksilveralgo.com/api/x402/precheck/{agent_id}` and parses the x402 `PAYMENT-REQUIRED` header, including the `bazaar`, `builder-code`, and `offer-receipt` extensions. A free or holder-tier response returns `requires_payment=False` with the precheck body.
+
+## One-line wrapper: with_valid8_circuit_breaker
+
+```python
+import httpx
+from valid8tion_x402 import with_valid8_circuit_breaker
+
+client = httpx.Client()
+guarded_fetch = with_valid8_circuit_breaker(client, batch=True)
+response = guarded_fetch("https://seller.example/api/paid", agent_id=1238436)
+```
+
+Wrap an existing sync HTTP client or a fetch callable `(url, **kwargs)`. Before the
+wrapped request is allowed to pay or continue to a paid seller, the wrapper reads
+live Valid8 health. For one agent it uses the single agent check. With
+`batch=True` and `agent_ids`, it calls
+`POST https://quicksilveralgo.com/api/x402/precheck/batch` with a JSON body
+`{"agentIds": [...]}` in chunks of 50. No agent IDs are dropped.
+
+```python
+response = guarded_fetch(
+    "https://seller.example/api/paid",
+    agent_ids=[1238436, 42],
+)
+```
+
+`fail_closed` defaults to `True`. A blocked decision or an unreachable endpoint
+raises `Valid8CircuitBreakerError` before the request runs. With
+`fail_closed=False`, the wrapper warns and continues without changing the health
+result. A $VLD8 balance never changes the precheck decision. The wrapper takes no
+custody of funds and returns the original response unchanged when allowed.
+
+Outbound calls use HTTPS only. Literal private, loopback, link-local, and metadata
+hosts are rejected, redirects are not followed, and each call has a timeout: 8 seconds
+for Valid8 and 30 seconds for the seller request. A rejected URL is not requested.
+An agent ID outside the exact integer range fails the batch instead of being shortened.
+
+`Valid8Client`, `AsyncValid8Client`, and `facilitator_pre_settle_guard` keep their
+existing behavior.
+
+## Facilitator pre-settlement guard
+
+Use the guard before broadcasting a USDC transfer. It is fail-closed by default.
+
+```python
+from valid8tion_x402 import Valid8Client
+
+valid8 = Valid8Client(base_url="https://quicksilveralgo.com")
+decision = valid8.facilitator_pre_settle_guard(
+    1238436,
+    allow_degraded=False,
+    pay_to="0xB303c98412fDE07780D574BFcbB8Be650745D8c7",
+)
+# {"allow": True, "reason": "allowed", "details": {...}}
+if not decision["allow"]:
+    return {"success": False, "errorReason": "valid8_circuit_breaker_blocked", "valid8": decision}
+# Continue with your facilitator settle step.
+```
+
+The guard returns only `{"allow", "reason", "details"}`. Blocked reasons include `status_blocked`, `agent_blocked`, `pay_to_mismatch`, `health_below_minimum`, `health_unavailable`, and `agent_not_found`. Holding $VLD8 never changes a verdict.
+
+## FastAPI: async guard before settlement
+
+```python
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+from valid8tion_x402 import AsyncValid8Client
+
+app = FastAPI()
+
+class SettleRequest(BaseModel):
+    agent_id: int
+    pay_to: str = "0xB303c98412fDE07780D574BFcbB8Be650745D8c7"
+
+@app.post("/settle")
+async def settle(req: SettleRequest):
+    async with AsyncValid8Client(base_url="https://quicksilveralgo.com") as valid8:
+        decision = await valid8.facilitator_pre_settle_guard(
+            req.agent_id,
+            allow_degraded=False,
+            pay_to=req.pay_to,
+        )
+    if not decision["allow"]:
+        raise HTTPException(status_code=402, detail={"error": "circuit_breaker_blocked", "valid8": decision})
+    return {"ok": True, "valid8": decision}
+```
+
+## LangChain and CrewAI tools
+
+Wrap the read-only guard as a tool so an agent can refuse dead or spoofed sellers before it pays.
+
+```python
+from valid8tion_x402 import Valid8Client
+
+def liveness_gate(agent_id: int) -> dict:
+    """Return the Valid8 pre-payment decision for a Base agent."""
+    with Valid8Client(base_url="https://quicksilveralgo.com") as valid8:
+        return valid8.facilitator_pre_settle_guard(agent_id)
+```
+
+CrewAI example:
+
+```python
+from crewai.tools import tool
+from valid8tion_x402 import Valid8Client
+
+@tool("Base agent liveness gate")
+def liveness_gate(agent_id: int) -> str:
+    """Check Valid8 live health for a Base agent before paying or delegating."""
+    with Valid8Client(base_url="https://quicksilveralgo.com") as valid8:
+        decision = valid8.facilitator_pre_settle_guard(agent_id)
+    return f"allow={decision['allow']} reason={decision['reason']}"
+```
+
+LangChain example:
+
+```python
+from langchain.tools import tool
+from valid8tion_x402 import Valid8Client
+
+@tool
+def base_agent_liveness_gate(agent_id: int) -> dict:
+    """Return the Valid8 pre-settlement decision for a Base agent."""
+    with Valid8Client(base_url="https://quicksilveralgo.com") as valid8:
+        return valid8.facilitator_pre_settle_guard(agent_id)
+```
+
+## $VLD8 tier check
+
+Read-only, non-custodial balance check on Base Mainnet. The SDK never asks for approvals.
+
+```python
+from valid8tion_x402 import Valid8Client
+
+with Valid8Client() as valid8:
+    tier = valid8.check_vld8_tier("0xB0056eD040Fe446e9800ef24fF0eaa13aD6261a2")
+    print(tier["tier"], tier["reqPerMin"], tier["freeChecksPerDay"])
+```
+
+Holding $VLD8 changes throughput and tooling limits only. It never influences a verdict.
+
+## Weekly Base Agent Liveness Report
+
+```python
+from valid8tion_x402 import Valid8Client
+
+with Valid8Client() as valid8:
+    report = valid8.get_weekly_report()
+    print(report["reportWeek"]["isoWeek"], report["healthyRatioPct"], report["healthyAgentCount"])
+    for agent in report["topHealthyAgents"]:
+        print(agent["name"], agent["profileUrl"])
+```
+
+Live JSON: https://quicksilveralgo.com/api/v1/reports/weekly  
+Markdown digest and citation block: https://quicksilveralgo.com/valid8/reports/weekly.md  
+Public page: https://quicksilveralgo.com/valid8/reports/weekly
+
+## Submit a signed non-delivery proof
+
+Pass a prepared `{ "proof": {...}, "payerSignature": "0x..." }` payload to `https://quicksilveralgo.com/api/x402/non-delivery`.
+
+```python
+from valid8tion_x402 import Valid8Client
+
+with Valid8Client() as valid8:
+    result = valid8.submit_non_delivery_proof({
+        "proof": proof_dict,
+        "payerSignature": signature,
+    })
+    print(result["id"], result["verificationUrl"])
+```
+
+Reused nonces return HTTP 409 with code `NONCE_REUSED` and raise `Valid8Error` with `.status_code` and `.code`.
+
+## Error handling
+
+```python
+from valid8tion_x402 import Valid8Client, Valid8Error
+
+try:
+    with Valid8Client() as valid8:
+        tier = valid8.check_vld8_tier("0x0000000000000000000000000000000000000001")
+except Valid8Error as error:
+    print(error.status_code, error.code, error)
+```
+
+## Boundaries
+
+- Health is a timestamped observation. It is not proof of settlement or delivery.
+- Missing data is not zero and an unscored agent is not automatically unsafe.
+- The SDK never requests private keys or seed phrases.
+- Paid access never changes an agent score, rank, or verdict.
+- No internal assessment details are exposed by this SDK.
+
+## Reference
+
+- Valid8 product guide: https://quicksilveralgo.com/AGENTS.md
+- OpenAPI: https://quicksilveralgo.com/openapi.json
+- x402 facilitators: https://quicksilveralgo.com/valid8/facilitators
+- Founding Genesis Operator Cohort: https://quicksilveralgo.com/valid8/operators
+- $VLD8 utility tiers: https://quicksilveralgo.com/valid8/token
+- Python SDK repository context: https://valid8tion.xyz

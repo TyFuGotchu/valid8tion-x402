@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { integratorHeaders } from "./attribution.js";
 import { domainToASCII } from "node:url";
 import {
   canonicalJson,
@@ -92,6 +93,8 @@ export interface SpendGuardOptions {
   payer?: string;
   /** Optional bearer API key or $VLD8 wallet header. */
   apiKey?: string;
+  /** Optional integrator id sent as X-Valid8-Integrator. */
+  integrator?: string;
   wallet?: string;
   /** Optional saved Valid8 Spend Guard policy id owned by the API key wallet. */
   policyId?: string;
@@ -567,6 +570,7 @@ export function createSpendGuardClient(options: SpendGuardOptions = {}): SpendGu
     const headers: Record<string, string> = {
       "content-type": "application/json",
       accept: "application/json",
+      ...integratorHeaders(options.integrator),
     };
     if (options.apiKey) headers["x-valid8-key"] = options.apiKey;
     if (options.wallet) headers["x-valid8-wallet"] = options.wallet;

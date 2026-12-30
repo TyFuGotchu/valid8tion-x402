@@ -1,3 +1,4 @@
+import { integratorHeaders } from "./attribution.js";
 import type { LiabilityArtifact, LiabilityGuardDecision } from "./liability.js";
 
 /**
@@ -44,6 +45,8 @@ export interface WithValid8GuardConfig {
   mode: Valid8GuardMode;
   /** Valid $VLD8 v8_live_ API key for zero per-call fees across networks. Sent as X-Valid8-Key. */
   apiKey?: string;
+  /** Optional integrator id sent as X-Valid8-Integrator. */
+  integrator?: string;
   /** Called with every decision and full liability artifact, including shadow and timeout results. */
   onDecision?: (result: Valid8GuardDecisionResult) => void | Promise<void>;
   /** Static terms or a resolver for each underlying request. */
@@ -148,6 +151,7 @@ async function requestValid8(
   const headers: Record<string, string> = {
     "content-type": "application/json",
     accept: "application/json",
+    ...integratorHeaders(config.integrator),
   };
   if (config.apiKey) headers["X-Valid8-Key"] = config.apiKey;
 

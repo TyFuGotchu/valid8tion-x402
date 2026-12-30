@@ -5,9 +5,14 @@ import {
   RECEIPT_FIRST_V2_RESULT_CODES,
   canonicalizeJcs,
   computePolicyVersion,
+  parsePrecheckPolicyResponse,
+  policyFromBody,
   publicSuffixOwner,
   rfc7638Thumbprint,
+  verifyPrecheckReceiptRemote,
   verifyReceiptFirstV2,
+  verifyReceiptFirstV2PreSettlement,
+  type ReceiptFirstV2PreSettlementInput,
   type ReceiptFirstV2VerificationInput,
 } from "./index.js";
 
@@ -22,16 +27,18 @@ function loadCases(file: string): VectorCase[] {
   return (JSON.parse(raw) as { cases: VectorCase[] }).cases;
 }
 
-describe("x402 receipt-first v2 conformance (suite 0436243, 87 + 12 + 6 Mode 1)", () => {
+describe("x402 receipt-first v2 conformance (suite 3282f25, 109 + 12 + 4 Mode 1, plus 6 proposed)", () => {
   const vectors = loadCases("vectors.json");
   const buyerList = loadCases("buyer_list.json");
+  const policyFetch = loadCases("policy_fetch.json");
   const proposed = loadCases("proposed.json");
 
-  it("pins the vendored fixtures to suite commit 04362439795421d05427385d180f68133335126b", () => {
+  it("pins the vendored fixtures to suite commit 3282f25617e236460fcae8831b8d3b1e2ad1264c", () => {
     const expected: Record<string, string> = {
-      "vectors.json": "b42656c4be6fbd89873c3eacee9a32411614e33f1931a41f826961cb05606016",
+      "vectors.json": "319c7c44917dd27dad38b4aa5db861903a86a039d43ae3110151861dbc14df5d",
       "buyer_list.json": "fc33a78a82adab436aef992344607e2dbaf1a44a4c8d5422f99adc794ed97792",
-      "proposed.json": "e67e6ae526a300b7c66cda7b9091eb89b229a5457fb01e475a46f5fef954f3c3",
+      "policy_fetch.json": "48b65caf5572137b7f1fe7314616bc157775c69269659217cc9c2205c8d2bc45",
+      "proposed.json": "56865cb7327b94ccc3547729d0786c1b3d00e5a4fe83363ae032a595f48a676e",
     };
     for (const [file, digest] of Object.entries(expected)) {
       const raw = readFileSync(new URL(`../test-fixtures/receipt-first/${file}`, import.meta.url));
@@ -39,7 +46,7 @@ describe("x402 receipt-first v2 conformance (suite 0436243, 87 + 12 + 6 Mode 1)"
     }
   });
 
-  it("vectors.json: 87 / 87 PASS", () => {
+  it("vectors.json: 109 / 109 PASS", () => {
     let passed = 0;
     const failures: string[] = [];
     for (const testCase of vectors) {
@@ -55,8 +62,8 @@ describe("x402 receipt-first v2 conformance (suite 0436243, 87 + 12 + 6 Mode 1)"
     }
     console.log(`vectors.json: ${passed} / ${vectors.length} PASS`);
     expect(failures).toEqual([]);
-    expect(passed).toBe(87);
-    expect(vectors).toHaveLength(87);
+    expect(passed).toBe(109);
+    expect(vectors).toHaveLength(109);
   });
 
   it("buyer_list.json: 12 / 12 PASS", () => {
@@ -76,7 +83,32 @@ describe("x402 receipt-first v2 conformance (suite 0436243, 87 + 12 + 6 Mode 1)"
     expect(failures).toEqual([]);
     expect(passed).toBe(12);
     expect(buyerList).toHaveLength(12);
-    expect(vectors.length + buyerList.length).toBe(99);
+  });
+
+  it("policy_fetch.json: 4 / 4 PASS", () => {
+    let passed = 0;
+    const failures: string[] = [];
+    for (const testCase of policyFetch) {
+      const result = verifyReceiptFirstV2(testCase);
+      if (result.result === testCase.expect) {
+        passed += 1;
+      } else {
+        failures.push(`${testCase.name}: expected ${testCase.expect}, got ${result.result}`);
+      }
+      if (testCase.expect === "BOUND") {
+        expect(result.issuer).toBe(testCase.receipt.issuer);
+      }
+    }
+    console.log(`policy_fetch.json: ${passed} / ${policyFetch.length} PASS`);
+    console.log(
+      `Total pinned: ${vectors.length + buyerList.length + policyFetch.length} / ${
+        vectors.length + buyerList.length + policyFetch.length
+      } PASS`
+    );
+    expect(failures).toEqual([]);
+    expect(passed).toBe(4);
+    expect(policyFetch).toHaveLength(4);
+    expect(vectors.length + buyerList.length + policyFetch.length).toBe(125);
   });
 
   it("proposed.json: 6 / 6 PASS", () => {
@@ -89,13 +121,17 @@ describe("x402 receipt-first v2 conformance (suite 0436243, 87 + 12 + 6 Mode 1)"
       } else {
         failures.push(`${testCase.name}: expected ${testCase.expect}, got ${result.result}`);
       }
-      expect(result.ok).toBe(false);
-      expect(result.bound).toBe(false);
+      if (testCase.expect !== "BOUND") {
+        expect(result.ok).toBe(false);
+        expect(result.bound).toBe(false);
+      }
     }
     expect(failures).toEqual([]);
     expect(passed).toBe(6);
     expect(proposed).toHaveLength(6);
-    expect(vectors.length + buyerList.length + proposed.length).toBe(105);
+    expect(
+      vectors.length + buyerList.length + policyFetch.length + proposed.length
+    ).toBe(131);
   });
 
   it("returns AUTHORIZATION_OUTLIVES_RECEIPT for missing, null, or empty authorization.validBefore", () => {
@@ -132,7 +168,7 @@ describe("x402 receipt-first v2 conformance (suite 0436243, 87 + 12 + 6 Mode 1)"
     const base = vectors.find((testCase) => testCase.expect === "BOUND");
     expect(base).toBeDefined();
     expect(RECEIPT_FIRST_V2_RESULT_CODES as readonly string[]).not.toContain("EXPIRED");
-    for (const malformed of [" ", "1.5", "abc", "1e9", "-1", -1, 1.5, Number.NaN, {}, [1], true, 2n ** 53n]) {
+    for (const malformed of [" ", "1.5", "abc", "1e9", "-1", -1, 1.5, Number.NaN, {}, [1], true, 2n ** 53n, 2 ** 53, 2 ** 53 + 1, -(2 ** 53), Number.POSITIVE_INFINITY]) {
       const testCase = structuredClone(base!) as unknown as {
         authorization: Record<string, unknown>;
         [key: string]: unknown;
@@ -299,10 +335,10 @@ describe("x402 receipt-first v2 conformance (suite 0436243, 87 + 12 + 6 Mode 1)"
     }
   });
 
-  it("pins src/receipt-first-v2.ts after the 0.8.1 context changes", () => {
+  it("pins src/receipt-first-v2.ts after the 3282f25 conformance alignment", () => {
     const raw = readFileSync(new URL("./receipt-first-v2.ts", import.meta.url));
     expect(createHash("sha256").update(raw).digest("hex")).toBe(
-      "c13e76703b9041e681f97d4648b7e81ddaf085af7dc011d50143d80bf2cadfb5"
+      "b1ed2964fa8d98a2d02f6a50c77cc788b4cdd847c85172c0b2daacd8a04ce25b"
     );
   });
 
@@ -436,12 +472,12 @@ describe("x402 receipt-first v2 conformance (suite 0436243, 87 + 12 + 6 Mode 1)"
     nullAccepted.accepted = null;
     expect(
       verifyReceiptFirstV2(nullAccepted as unknown as ReceiptFirstV2VerificationInput).result
-    ).toBe("MISSING_FIELD");
+    ).toBe("TERMS_MISMATCH");
     const nullAuthorization = structuredClone(base!) as unknown as Record<string, unknown>;
     nullAuthorization.authorization = null;
     expect(
       verifyReceiptFirstV2(nullAuthorization as unknown as ReceiptFirstV2VerificationInput).result
-    ).toBe("MISSING_FIELD");
+    ).toBe("NONCE_NOT_RECEIPT_DIGEST");
     const nullSuffixes = structuredClone(base!) as unknown as Record<string, unknown>;
     nullSuffixes.publicSuffixes = null;
     expect(
@@ -462,6 +498,57 @@ describe("x402 receipt-first v2 conformance (suite 0436243, 87 + 12 + 6 Mode 1)"
     expect(withPolicy(null)).toBe("POLICY_UNAVAILABLE");
     const prettyParsed = JSON.parse(JSON.stringify(base!.policyObject, null, 2)) as unknown;
     expect(withPolicy(prettyParsed)).toBe("BOUND");
+
+    // policyBody is the text of a 200 response; the verifier parses it.
+    const withBody = (body: unknown) => {
+      const testCase = structuredClone(base!) as unknown as Record<string, unknown>;
+      delete testCase.policyObject;
+      testCase.policyBody = body;
+      return verifyReceiptFirstV2(testCase as unknown as ReceiptFirstV2VerificationInput).result;
+    };
+    expect(withBody(JSON.stringify(base!.policyObject, null, 2))).toBe("BOUND");
+    expect(withBody("{not json")).toBe("POLICY_MISMATCH");
+    expect(withBody(JSON.stringify({ rotated: true }))).toBe("POLICY_MISMATCH");
+    expect(withBody("null")).toBe("POLICY_UNAVAILABLE");
+    expect(policyFromBody("{not json")).toBeNaN();
+    expect(policyFromBody("null")).toBeNull();
+    expect(policyFromBody(JSON.stringify({ a: 1 }))).toEqual({ a: 1 });
+  });
+
+  it("matches payment value and authorization fields only for safe-integer JSON numbers", () => {
+    const base = vectors.find((testCase) => testCase.expect === "BOUND");
+    expect(base).toBeDefined();
+    const clone = () =>
+      structuredClone(base!) as unknown as {
+        authorization: Record<string, unknown>;
+        accepted: Record<string, unknown>;
+        [key: string]: unknown;
+      };
+    for (const name of ["value_rounds_to_amount", "value_too_large_as_a_number"]) {
+      const valueCase = proposed.find((testCase) => testCase.name === name);
+      expect(valueCase, name).toBeDefined();
+      expect(verifyReceiptFirstV2(valueCase!).result, name).toBe("PAYMENT_NOT_TERMS");
+    }
+    const stringValueCase = proposed.find((testCase) => testCase.name === "value_large_as_a_string");
+    expect(stringValueCase).toBeDefined();
+    expect(verifyReceiptFirstV2(stringValueCase!).result).toBe("BOUND");
+    // A decimal string amount still compares as text.
+    const stringAmount = clone();
+    stringAmount.authorization.value = "10000";
+    expect(verifyReceiptFirstV2(stringAmount as unknown as ReceiptFirstV2VerificationInput).result).toBe(
+      "BOUND"
+    );
+    for (const field of ["nonce", "from", "to"] as const) {
+      for (const huge of [2 ** 53, 2 ** 53 + 1, Number.POSITIVE_INFINITY, Number.NaN]) {
+        const testCase = clone();
+        testCase.authorization[field] = huge;
+        const expected = field === "nonce" ? "NONCE_NOT_RECEIPT_DIGEST" : field === "from" ? "PAYER_MISMATCH" : "PAYMENT_NOT_TERMS";
+        expect(
+          verifyReceiptFirstV2(testCase as unknown as ReceiptFirstV2VerificationInput).result,
+          `${field}=${String(huge)}`
+        ).toBe(expected);
+      }
+    }
   });
 
   it("never throws on throwing proxies, revoked proxies and throwing getters", () => {
@@ -519,5 +606,105 @@ describe("x402 receipt-first v2 conformance (suite 0436243, 87 + 12 + 6 Mode 1)"
     expect(publicSuffixOwner("checker-name.github.io", ["com", "io", "uk", "co.uk", "github.io"])).toBe(
       "checker-name.github.io"
     );
+  });
+
+  it("pre-settlement mode uses now without a lower bound and rejects malformed now", () => {
+    const base = vectors.find((testCase) => testCase.expect === "BOUND");
+    expect(base).toBeDefined();
+    const preInput = (now: unknown) => {
+      const testCase = structuredClone(base!) as unknown as Record<string, unknown>;
+      delete testCase.settledAt;
+      testCase.now = now;
+      return testCase as unknown as ReceiptFirstV2PreSettlementInput;
+    };
+    expect(verifyReceiptFirstV2PreSettlement(preInput(base!.settledAt as number)).result).toBe("BOUND");
+    expect(
+      verifyReceiptFirstV2PreSettlement(preInput((base!.receipt as { checkedAt: number }).checkedAt - 50)).result
+    ).toBe("BOUND");
+    expect(
+      verifyReceiptFirstV2PreSettlement(preInput((base!.receipt as { expiry: number }).expiry)).result
+    ).toBe("BOUND");
+    expect(
+      verifyReceiptFirstV2PreSettlement(preInput((base!.receipt as { expiry: number }).expiry + 1)).result
+    ).toBe("OUTSIDE_RECEIPT_WINDOW");
+    for (const bad of [undefined, null, "1798300060", 1.5, Number.NaN, true, [], {}]) {
+      const result = verifyReceiptFirstV2PreSettlement(preInput(bad));
+      expect(result.result, `now=${String(bad)}`).toBe("MISSING_FIELD");
+    }
+  });
+
+  it("parses content-addressed policy responses and maps failures", () => {
+    const policy = { rotation: ["a", "b"] };
+    const version = computePolicyVersion(policy);
+    const pretty = JSON.stringify(policy, null, 2);
+    expect(parsePrecheckPolicyResponse(200, pretty, version)).toEqual({ ok: true, policyObject: policy });
+    expect(parsePrecheckPolicyResponse(404, "", version)).toEqual({ ok: false, code: "POLICY_UNAVAILABLE" });
+    expect(parsePrecheckPolicyResponse(200, "null", version)).toEqual({ ok: false, code: "POLICY_UNAVAILABLE" });
+    expect(parsePrecheckPolicyResponse(200, "{not json", version).ok).toBe(false);
+    expect(parsePrecheckPolicyResponse(200, "{}", version)).toEqual({ ok: false, code: "POLICY_MISMATCH" });
+    expect(parsePrecheckPolicyResponse(200, pretty, computePolicyVersion({ other: 1 }))).toEqual({
+      ok: false,
+      code: "POLICY_MISMATCH",
+    });
+  });
+
+  it("verifies remotely with stub HTTPS jwks and policy fetches", async () => {
+    const raw = readFileSync(new URL("../test-fixtures/receipt-first/vectors.json", import.meta.url), "utf8");
+    const parsed = JSON.parse(raw) as { cases: Array<Record<string, unknown>> };
+    const bound = parsed.cases.find((entry) => entry.expect === "BOUND")!;
+    const receipt = bound.receipt as Record<string, unknown>;
+    const issuer = String(receipt.issuer);
+    const policyObject = bound.policyObject;
+    const version = String((receipt.intentBinding as { policyVersion: string }).policyVersion);
+    const hex = version.slice("sha256:".length);
+    const calls: string[] = [];
+    let policyMode: "ok" | "missing" | "invalid" = "ok";
+    const fakeFetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      calls.push(url);
+      if (url === `${issuer}/.well-known/jwks.json`) {
+        return new Response(JSON.stringify(bound.jwks), { status: 200 });
+      }
+      if (url === `${issuer}/.well-known/precheck-policy/${hex}.json`) {
+        if (policyMode === "missing") return new Response("not found", { status: 404 });
+        if (policyMode === "invalid") return new Response("{oops", { status: 200 });
+        return new Response(JSON.stringify(policyObject, null, 2), { status: 200 });
+      }
+      return new Response("unexpected", { status: 500 });
+    }) as typeof fetch;
+
+    const baseRemote: Record<string, unknown> = { ...bound };
+    delete baseRemote.jwks;
+    delete baseRemote.policyObject;
+    const post = await verifyPrecheckReceiptRemote(baseRemote as unknown as ReceiptFirstV2VerificationInput, {
+      fetch: fakeFetch,
+    });
+    expect(post.result).toBe("BOUND");
+    expect(post.jwks).toEqual(bound.jwks);
+    expect(calls).toContain(`${issuer}/.well-known/jwks.json`);
+    expect(calls).toContain(`${issuer}/.well-known/precheck-policy/${hex}.json`);
+
+    const preRemote: Record<string, unknown> = { ...baseRemote };
+    delete preRemote.settledAt;
+    preRemote.now = (receipt.checkedAt as number) + 5;
+    const pre = await verifyPrecheckReceiptRemote(preRemote as unknown as ReceiptFirstV2PreSettlementInput, {
+      fetch: fakeFetch,
+    });
+    expect(pre.result).toBe("BOUND");
+
+    policyMode = "missing";
+    expect((await verifyPrecheckReceiptRemote(baseRemote as never, { fetch: fakeFetch })).result).toBe(
+      "POLICY_UNAVAILABLE"
+    );
+    policyMode = "invalid";
+    expect((await verifyPrecheckReceiptRemote(baseRemote as never, { fetch: fakeFetch })).result).toBe(
+      "POLICY_MISMATCH"
+    );
+
+    const failingFetch = (async () => {
+      throw new Error("network down");
+    }) as typeof fetch;
+    const failed = await verifyPrecheckReceiptRemote(baseRemote as never, { fetch: failingFetch });
+    expect(failed.result).toBe("KEY_NOT_PUBLISHED");
   });
 });
