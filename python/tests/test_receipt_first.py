@@ -1,5 +1,7 @@
 import json
+import math
 import random
+import re
 import unittest
 from pathlib import Path
 
@@ -80,6 +82,52 @@ class ReceiptFirstTests(unittest.TestCase):
             mutated = dict(first)
             mutated["now"] = bad
             self.assertEqual(verify_receipt_first_v2_pre_settlement(mutated)["result"], "MISSING_FIELD")
+
+    def test_non_finite_clock_and_non_array_accepted_keys(self):
+        base = next(c for c in self.load("vectors.json") if c["expect"] == "BOUND")
+        for settled in (float("inf"), float("-inf")):
+            case = json.loads(json.dumps(base))
+            case["settledAt"] = settled
+            result = verify_receipt_first_v2(case)
+            self.assertEqual(result["result"], "OUTSIDE_RECEIPT_WINDOW")
+            self.assertEqual(result["code"], "OUTSIDE_RECEIPT_WINDOW")
+            self.assertFalse(result["ok"])
+            self.assertFalse(result["bound"])
+        nan_case = json.loads(json.dumps(base))
+        nan_case["settledAt"] = float("nan")
+        self.assertEqual(verify_receipt_first_v2(nan_case)["result"], "MISSING_FIELD")
+        text = re.sub(r'"settledAt":\s*[0-9.eE+-]+', '"settledAt": 1e400', json.dumps(base), count=1)
+        parsed = json.loads(text)
+        self.assertTrue(math.isinf(parsed["settledAt"]))
+        self.assertEqual(verify_receipt_first_v2(parsed)["result"], "OUTSIDE_RECEIPT_WINDOW")
+        pre = json.loads(json.dumps(base))
+        pre.pop("settledAt", None)
+        pre["now"] = float("-inf")
+        self.assertEqual(
+            verify_receipt_first_v2_pre_settlement(pre)["result"], "BOUND"
+        )
+        pre_positive = json.loads(json.dumps(base))
+        pre_positive.pop("settledAt", None)
+        pre_positive["now"] = float("inf")
+        self.assertEqual(
+            verify_receipt_first_v2_pre_settlement(pre_positive)["result"],
+            "OUTSIDE_RECEIPT_WINDOW",
+        )
+        pre_nan = json.loads(json.dumps(base))
+        pre_nan.pop("settledAt", None)
+        pre_nan["now"] = float("nan")
+        self.assertEqual(
+            verify_receipt_first_v2_pre_settlement(pre_nan)["result"], "MISSING_FIELD"
+        )
+        thumbprint = verify_receipt_first_v2(json.loads(json.dumps(base)))["keyThumbprint"]
+        self.assertIsInstance(thumbprint, str)
+        for value in (thumbprint, json.dumps([thumbprint]), 1, True, {"key": thumbprint}):
+            case = json.loads(json.dumps(base))
+            case["acceptedKeys"] = value
+            result = verify_receipt_first_v2(case)
+            self.assertEqual(result["result"], "ISSUER_NOT_ALLOWED", repr(value))
+            self.assertFalse(result["ok"])
+            self.assertFalse(result["bound"])
 
     def test_jcs_number_formatting_and_rules(self):
         self.assertEqual(js_number_to_string(1798300000.0), "1798300000")

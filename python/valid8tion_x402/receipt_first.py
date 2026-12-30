@@ -414,6 +414,15 @@ def _finite_whole(value: Any) -> bool:
     return True
 
 
+def _clock_whole(value: Any) -> bool:
+    """Clock values are whole numbers; +/-Infinity passes, NaN does not."""
+    if not _is_number(value):
+        return False
+    if isinstance(value, float):
+        return value.is_integer() or math.isinf(value)
+    return True
+
+
 def _absent(value: Any) -> bool:
     return value is None or value == ""
 
@@ -811,7 +820,7 @@ def _has_missing_context(input_obj: Any, pre_settlement: bool) -> bool:
     if clock_key not in input_obj:
         return True
     clock = input_obj.get(clock_key)
-    if clock is None or not _finite_whole(clock):
+    if clock is None or not _clock_whole(clock):
         return True
     return False
 

@@ -141,4 +141,4 @@ __all__ = [
     "verify_receipt_first_v2_pre_settlement",
 ]
 
-__version__ = "0.9.0"
+__version__ = "0.9.1"

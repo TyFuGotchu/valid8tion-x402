@@ -15,6 +15,7 @@ from .receipt_first import (
     _is_number,
     policy_from_body,
     verify_receipt_first_v2,
+    verify_receipt_first_v2_pre_settlement,
 )
 
 PRECHECK_EXTENSION_KEY = "precheck"
@@ -589,7 +590,9 @@ class PrecheckGate:
             if not callable(now_fn):
                 now_fn = lambda: math.floor(time.time())
             now = _settle(now_fn())
-            if not _is_number(now) or not math.isfinite(float(now)) or now < 0:
+            now_nan = isinstance(now, float) and math.isnan(now)
+            now_inf = isinstance(now, float) and math.isinf(now)
+            if not _is_number(now) or now_nan or (not now_inf and now < 0):
                 decision = _make_decision(
                     self.mode,
                     "GATE_ERROR",
@@ -598,9 +601,10 @@ class PrecheckGate:
                 self._notify(decision)
                 return decision
 
+            pre_settlement_clock = not math.isfinite(float(now))
             settled_at = now
             receipt = facts.get("receipt")
-            if isinstance(receipt, dict):
+            if not pre_settlement_clock and isinstance(receipt, dict):
                 checked_at = _own_or(receipt, "checkedAt")
                 expiry = _own_or(receipt, "expiry")
                 if (
@@ -662,15 +666,18 @@ class PrecheckGate:
                 "accepted": facts.get("accepted"),
                 "authorization": facts.get("authorization"),
                 "requestedUrl": facts.get("requestedUrl"),
-                "settledAt": settled_at,
                 "jwks": jwks if jwks is not None else None,
                 "policyObject": None if policy_object is _MISSING else policy_object,
                 "publicSuffixes": suffixes_value,
             }
             if accepted_keys is not _MISSING:
                 verify_input["acceptedKeys"] = accepted_keys
-
-            verifier = verify_receipt_first_v2(verify_input)
+            if pre_settlement_clock:
+                verify_input["now"] = now
+                verifier = verify_receipt_first_v2_pre_settlement(verify_input)
+            else:
+                verify_input["settledAt"] = settled_at
+                verifier = verify_receipt_first_v2(verify_input)
             decision = _make_decision(
                 self.mode,
                 verifier.get("result", "MISSING_FIELD"),

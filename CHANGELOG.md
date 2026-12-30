@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.1
+
+- Non-finite `settledAt` is outside the receipt window; pre-settlement `now` applies only the upper bound (`-Infinity` is `BOUND`, `+Infinity` is `OUTSIDE_RECEIPT_WINDOW`), matching the reference checkers; non-array `acceptedKeys` vectors. `NaN` stays `MISSING_FIELD`.
+
 ## 0.9.0
 
 - Aligned Mode 1 receipt-first with conformance suite commit `3282f25617e236460fcae8831b8d3b1e2ad1264c` (`babyblueviper1/invinoveritas`, `examples/payment-receipt/receipt-first`). The pin is 125 cases: 109 `vectors.json` SHA-256 `319c7c44917dd27dad38b4aa5db861903a86a039d43ae3110151861dbc14df5d`; 12 `buyer_list.json` SHA-256 `fc33a78a82adab436aef992344607e2dbaf1a44a4c8d5422f99adc794ed97792` (unchanged); 4 `policy_fetch.json` SHA-256 `48b65caf5572137b7f1fe7314616bc157775c69269659217cc9c2205c8d2bc45` (new); plus 6 `proposed.json` SHA-256 `56865cb7327b94ccc3547729d0786c1b3d00e5a4fe83363ae032a595f48a676e` (informational; 131 cases total).

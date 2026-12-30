@@ -45,6 +45,24 @@ describe("facilitator receipt verifier", () => {
     expect(result.code).toBe("BOUND");
   });
 
+  it("treats a non-finite pre-settlement clock as upper-bound only", async () => {
+    const context = fixture.cases[0].context as AnyRecord;
+    const negative = await verifyFacilitatorReceipt(context, {
+      ...optionsFor(0),
+      now: () => Number.NEGATIVE_INFINITY,
+    });
+    expect(negative).toMatchObject({ allowed: true, blocked: false, code: "BOUND" });
+    const positive = await verifyFacilitatorReceipt(context, {
+      ...optionsFor(0),
+      now: () => Number.POSITIVE_INFINITY,
+    });
+    expect(positive).toMatchObject({
+      allowed: false,
+      blocked: true,
+      code: "OUTSIDE_RECEIPT_WINDOW",
+    });
+  });
+
   it("never throws on hostile context or option getters", async () => {
     const hostileContext = {
       get paymentPayload(): unknown {

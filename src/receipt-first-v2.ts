@@ -324,9 +324,17 @@ function whole(value: unknown): value is number {
   return typeof value === "number" && (Number.isInteger(value) || !Number.isFinite(value));
 }
 
-/** A parsed JSON number with no fractional part; non-finite values are not JSON numbers. */
-function finiteWhole(value: unknown): value is number {
-  return typeof value === "number" && Number.isFinite(value) && Number.isInteger(value);
+/**
+ * Clock values (settledAt, now) are whole numbers. Non-finite numbers pass this
+ * check like the reference checkers, so +/-Infinity reaches the window comparison
+ * and gives OUTSIDE_RECEIPT_WINDOW. NaN has no fractional part and is rejected.
+ */
+function clockWhole(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    !Number.isNaN(value) &&
+    (Number.isInteger(value) || !Number.isFinite(value))
+  );
 }
 
 const RECEIPT_FIRST_V2_CONTEXT_KEYS = [
@@ -363,7 +371,7 @@ function hasMissingContext(input: unknown, preSettlement: boolean): boolean {
   }
   const clockKey = preSettlement ? "now" : "settledAt";
   const clock = readContextEntry(input, clockKey);
-  if (!clock.present || clock.value === null || !finiteWhole(clock.value)) {
+  if (!clock.present || clock.value === null || !clockWhole(clock.value)) {
     return true;
   }
   return false;

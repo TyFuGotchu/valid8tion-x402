@@ -1,6 +1,7 @@
 import {
   policyFromBody,
   verifyReceiptFirstV2,
+  verifyReceiptFirstV2PreSettlement,
   type ReceiptFirstV2Jwks,
   type ReceiptFirstV2Receipt,
   type ReceiptFirstV2ResultCode,
@@ -689,7 +690,11 @@ export function createPrecheckGate(options: PrecheckGateOptions = {}): PrecheckG
             ? safeOptions.clock
             : () => Math.floor(Date.now() / 1000);
       const now = nowFn();
-      if (typeof now !== "number" || !Number.isFinite(now) || now < 0) {
+      if (
+        typeof now !== "number" ||
+        Number.isNaN(now) ||
+        (Number.isFinite(now) && now < 0)
+      ) {
         const decision = makeDecision(mode, "GATE_ERROR", {
           hook: hookName,
           phase: facts.phase,
@@ -699,9 +704,10 @@ export function createPrecheckGate(options: PrecheckGateOptions = {}): PrecheckG
         return decision;
       }
 
+      const preSettlementClock = !Number.isFinite(now);
       let settledAt = now;
       const receipt = facts.receipt;
-      if (isRecord(receipt)) {
+      if (!preSettlementClock && isRecord(receipt)) {
         const checkedAt = own(receipt, "checkedAt");
         const expiry = own(receipt, "expiry");
         if (
@@ -769,19 +775,24 @@ export function createPrecheckGate(options: PrecheckGateOptions = {}): PrecheckG
         acceptedKeys = rawKeys === null ? null : (rawKeys as string[]);
       }
 
-      const verifier = verifyReceiptFirstV2({
+      const commonInput = {
         receipt: receipt as ReceiptFirstV2Receipt | Record<string, unknown>,
         accepted: facts.accepted as Record<string, unknown>,
         authorization: facts.authorization as Record<string, unknown>,
         requestedUrl: facts.requestedUrl,
-        settledAt,
         jwks: (jwks ?? null) as ReceiptFirstV2Jwks | null,
         policyObject: policyObject === undefined ? null : policyObject,
         publicSuffixes: Array.isArray(safeOptions.publicSuffixes)
           ? [...(safeOptions.publicSuffixes as string[])]
           : [],
         ...(acceptedKeys !== undefined ? { acceptedKeys } : {}),
-      } as ReceiptFirstV2VerificationInput);
+      };
+      const verifier = preSettlementClock
+        ? verifyReceiptFirstV2PreSettlement({ ...commonInput, now })
+        : verifyReceiptFirstV2({
+            ...commonInput,
+            settledAt,
+          } as ReceiptFirstV2VerificationInput);
 
       const decision = makeDecision(mode, verifier.result, {
         hook: hookName,

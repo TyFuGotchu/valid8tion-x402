@@ -777,7 +777,6 @@ describe("precheck gate Phase 2", () => {
     }
     const badClocks: Array<() => number> = [
       () => Number.NaN,
-      () => Number.POSITIVE_INFINITY,
       () => -1,
       () => {
         throw new Error("clock failure");
@@ -789,6 +788,42 @@ describe("precheck gate Phase 2", () => {
       expect(enforce.hookResult).toMatchObject({ abort: true, reason: "GATE_ERROR" });
       const shadow = await runHook(baseContext(), { mode: "shadow", now });
       expect(shadow.decision).toMatchObject({ allowed: true, code: "GATE_ERROR" });
+      expect(shadow.hookResult).toBeUndefined();
+    }
+    {
+      const enforce = await runHook(baseContext(), { now: () => Number.NEGATIVE_INFINITY });
+      expect(enforce.decision).toMatchObject({
+        allowed: true,
+        blocked: false,
+        code: "BOUND",
+      });
+      expect(enforce.hookResult).toBeUndefined();
+      const shadow = await runHook(baseContext(), {
+        mode: "shadow",
+        now: () => Number.NEGATIVE_INFINITY,
+      });
+      expect(shadow.decision).toMatchObject({ allowed: true, code: "BOUND" });
+      expect(shadow.hookResult).toBeUndefined();
+    }
+    {
+      const enforce = await runHook(baseContext(), { now: () => Number.POSITIVE_INFINITY });
+      expect(enforce.decision).toMatchObject({
+        allowed: false,
+        blocked: true,
+        code: "OUTSIDE_RECEIPT_WINDOW",
+      });
+      expect(enforce.hookResult).toMatchObject({
+        abort: true,
+        reason: "OUTSIDE_RECEIPT_WINDOW",
+      });
+      const shadow = await runHook(baseContext(), {
+        mode: "shadow",
+        now: () => Number.POSITIVE_INFINITY,
+      });
+      expect(shadow.decision).toMatchObject({
+        allowed: true,
+        code: "OUTSIDE_RECEIPT_WINDOW",
+      });
       expect(shadow.hookResult).toBeUndefined();
     }
     const invalidConfigs: unknown[] = [

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "valid8tion-x402"
-version = "0.9.0"
+version = "0.9.1"
 description = "Pre-payment liveness circuit breaker and trust layer SDK for Base AI agents and x402 facilitators"
 readme = "README.md"
 requires-python = ">=3.9"

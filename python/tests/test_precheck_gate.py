@@ -180,6 +180,21 @@ class PrecheckGateTests(unittest.TestCase):
         hostile_gate = create_precheck_gate(Hostile())
         self.assertEqual(hostile_gate.check(case["context"])["code"], "GATE_ERROR")
 
+    def test_non_finite_clock(self):
+        case = self.fixture["cases"][0]
+        gate = create_precheck_gate(self.options(case, now=lambda: float("-inf")))
+        negative = gate.check(case["context"])
+        self.assertEqual(negative["code"], "BOUND")
+        self.assertTrue(negative["allowed"])
+        self.assertFalse(negative["blocked"])
+        gate = create_precheck_gate(self.options(case, now=lambda: float("inf")))
+        positive = gate.check(case["context"])
+        self.assertEqual(positive["code"], "OUTSIDE_RECEIPT_WINDOW")
+        self.assertFalse(positive["allowed"])
+        self.assertTrue(positive["blocked"])
+        gate = create_precheck_gate(self.options(case, now=lambda: float("nan")))
+        self.assertEqual(gate.check(case["context"])["code"], "GATE_ERROR")
+
     def test_policy_resolver_failure_and_shadow(self):
         case = self.fixture["cases"][0]
         options = self.options(case)

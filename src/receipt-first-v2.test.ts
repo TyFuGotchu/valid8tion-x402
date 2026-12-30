@@ -335,10 +335,10 @@ describe("x402 receipt-first v2 conformance (suite 3282f25, 109 + 12 + 4 Mode 1,
     }
   });
 
-  it("pins src/receipt-first-v2.ts after the 3282f25 conformance alignment", () => {
+  it("pins src/receipt-first-v2.ts after the 0.9.1 non-finite clock patch", () => {
     const raw = readFileSync(new URL("./receipt-first-v2.ts", import.meta.url));
     expect(createHash("sha256").update(raw).digest("hex")).toBe(
-      "b1ed2964fa8d98a2d02f6a50c77cc788b4cdd847c85172c0b2daacd8a04ce25b"
+      "cb4a4cffd0c89842b0e4e4cd4636c697d6665931c802077ac6c49a477d0b93ca"
     );
   });
 
@@ -411,7 +411,6 @@ describe("x402 receipt-first v2 conformance (suite 3282f25, 109 + 12 + 4 Mode 1,
       true,
       {},
       Number.NaN,
-      Number.POSITIVE_INFINITY,
     ];
     for (const settledAt of invalid) {
       const testCase = structuredClone(base!) as unknown as Record<string, unknown>;
@@ -427,6 +426,56 @@ describe("x402 receipt-first v2 conformance (suite 3282f25, 109 + 12 + 4 Mode 1,
     expect(
       verifyReceiptFirstV2(fractionalLiteral as unknown as ReceiptFirstV2VerificationInput).result
     ).toBe("BOUND");
+  });
+
+  it("treats non-finite settledAt as outside the receipt window and keeps NaN as MISSING_FIELD", () => {
+    const base = vectors.find((testCase) => testCase.expect === "BOUND");
+    expect(base).toBeDefined();
+    for (const settledAt of [Number.NaN, "soon", null, 1798300060.5, true, {}, []]) {
+      const testCase = structuredClone(base!) as unknown as Record<string, unknown>;
+      testCase.settledAt = settledAt;
+      const result = verifyReceiptFirstV2(testCase as unknown as ReceiptFirstV2VerificationInput);
+      expect(result.result, `settledAt=${String(settledAt)}`).toBe("MISSING_FIELD");
+      expect(result.ok).toBe(false);
+      expect(result.bound).toBe(false);
+    }
+    for (const settledAt of [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const testCase = structuredClone(base!) as unknown as Record<string, unknown>;
+      testCase.settledAt = settledAt;
+      const result = verifyReceiptFirstV2(testCase as unknown as ReceiptFirstV2VerificationInput);
+      expect(result.result, `settledAt=${String(settledAt)}`).toBe("OUTSIDE_RECEIPT_WINDOW");
+      expect(result.ok).toBe(false);
+      expect(result.bound).toBe(false);
+    }
+    const rawText = JSON.stringify(structuredClone(base!)).replace(
+      /"settledAt":\s*\d+/,
+      '"settledAt": 1e400'
+    );
+    const parsed = JSON.parse(rawText) as unknown as ReceiptFirstV2VerificationInput;
+    expect(parsed.settledAt).toBe(Number.POSITIVE_INFINITY);
+    expect(verifyReceiptFirstV2(parsed).result).toBe("OUTSIDE_RECEIPT_WINDOW");
+  });
+
+  it("returns ISSUER_NOT_ALLOWED for every non-array acceptedKeys and never throws", () => {
+    const base = vectors.find((testCase) => testCase.expect === "BOUND");
+    expect(base).toBeDefined();
+    const thumbprint = verifyReceiptFirstV2(structuredClone(base!)).keyThumbprint;
+    expect(typeof thumbprint).toBe("string");
+    const inputs: Array<[string, unknown]> = [
+      ["string thumbprint", thumbprint],
+      ["JSON list text", JSON.stringify([thumbprint])],
+      ["number", 1],
+      ["boolean", true],
+      ["object", { key: thumbprint }],
+    ];
+    for (const [label, acceptedKeys] of inputs) {
+      const testCase = structuredClone(base!) as unknown as Record<string, unknown>;
+      testCase.acceptedKeys = acceptedKeys;
+      const result = verifyReceiptFirstV2(testCase as unknown as ReceiptFirstV2VerificationInput);
+      expect(result.result, label).toBe("ISSUER_NOT_ALLOWED");
+      expect(result.ok).toBe(false);
+      expect(result.bound).toBe(false);
+    }
   });
 
   it("returns MISSING_FIELD for each absent context key and keeps present-null results", () => {
@@ -626,6 +675,12 @@ describe("x402 receipt-first v2 conformance (suite 3282f25, 109 + 12 + 4 Mode 1,
     ).toBe("BOUND");
     expect(
       verifyReceiptFirstV2PreSettlement(preInput((base!.receipt as { expiry: number }).expiry + 1)).result
+    ).toBe("OUTSIDE_RECEIPT_WINDOW");
+    expect(
+      verifyReceiptFirstV2PreSettlement(preInput(Number.NEGATIVE_INFINITY)).result
+    ).toBe("BOUND");
+    expect(
+      verifyReceiptFirstV2PreSettlement(preInput(Number.POSITIVE_INFINITY)).result
     ).toBe("OUTSIDE_RECEIPT_WINDOW");
     for (const bad of [undefined, null, "1798300060", 1.5, Number.NaN, true, [], {}]) {
       const result = verifyReceiptFirstV2PreSettlement(preInput(bad));
