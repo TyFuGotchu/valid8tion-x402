@@ -35,6 +35,8 @@ Open-source reference for a **pre-settlement circuit breaker on autonomous Base 
 
 - Works as a standalone ERC-7579 `IHook` and composes with Kernel permission policies / session keys, spend limits, allowlists and gas policies. The same signed `ClearancePass` model can be evaluated at the permission-policy layer when a permission validator requires pre-settlement clearance.
 - Files: `Valid8KernelHook.sol`, `install-hook.ts`, `Valid8KernelHook.test.ts`.
+- Builder Code `bc_32m3uifx` is appended once to each ERC-4337 `userOp.callData` with `lib/builderCode.ts`. `getBuilderCodeCapabilities()` is for EIP-5792 `wallet_sendCalls` only.
+- Requires `viem >= 2.45.0`. For viem signers, pass raw `data` and `dataSuffix`; viem appends the suffix once.
 - Tests: `npx vitest run examples/zerodev-kernel-hook/Valid8KernelHook.test.ts`
 
 > Reference code only. Audit and test before production use. Valid8 never takes custody of funds.

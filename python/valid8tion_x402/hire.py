@@ -762,9 +762,8 @@ def with_hired_trade_permit(sign: Callable[[Dict[str, Any]], Any], options: Dict
             if tx.get("to") is None:
                 raise TypeError("each transaction must have a to field.")
             copy = dict(tx)
-            data = copy.get("data")
-            if isinstance(data, str) and re.fullmatch(r"0x[0-9a-fA-F]*", data):
-                copy["data"] = append_builder_code(data)
+            # Raw calldata plus dataSuffix only. viem >= 2.45.0 appends dataSuffix once.
+            # For a raw signer, call append_builder_code(tx["data"]).
             copy["dataSuffix"] = HIRE_BUILDER_CODE_DATA_SUFFIX
             transactions.append(copy)
     context["transactions"] = transactions

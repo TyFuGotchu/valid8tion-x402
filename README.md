@@ -1,8 +1,24 @@
 # valid8tion-x402
 
-[![Valid8 MCP connector (23-tool trust-layer server)](https://glama.ai/mcp/connectors/xyz.valid8tion/trust-layer/badges/score.svg)](https://glama.ai/mcp/connectors/xyz.valid8tion/trust-layer)
+[![Valid8 MCP connector (33-tool trust-layer server)](https://glama.ai/mcp/connectors/xyz.valid8tion/trust-layer/badges/score.svg)](https://glama.ai/mcp/connectors/xyz.valid8tion/trust-layer)
 
 Drop-in x402 pre-payment circuit breaker, Spend Guard, async Rail Risk telemetry, and co-signed Valid8tion delivery receipts across EVM and Solana networks.
+
+Designed and built by Quicksilver Algo Systems.
+
+## 0.11.0: Builder Code, receipts by wallet, Sepolia testnet and focus helpers
+
+- **Builder Code corrections (ERC-8021).** Builder Code `bc_32m3uifx` and suffix `0x62635f33326d33756966780b0080218021802180218021802180218021` appear exactly once on each onchain write. The package now requires `viem >= 2.45.0`. `createViemPermitSigner` and `withHiredTradePermit` pass raw `data` and `dataSuffix` only; viem appends `dataSuffix` once. `appendBuilderCode` and Python `append_builder_code` stay exported and idempotent for raw calldata and ERC-4337 `userOp.callData`, and for signers that do not read `dataSuffix`. In the ERC-4337 examples, `capabilities` is removed from `sendUserOperation` and the suffix is appended to `userOp.callData`; `getBuilderCodeCapabilities()` is for EIP-5792 `wallet_sendCalls` only.
+- **Agent Builder Code registration helper.** `registerAgentBuilderCode(walletAddress, options?)` in TypeScript and `register_agent_builder_code(wallet_address)` in Python call `POST https://api.base.dev/v1/agents/builder-codes` with `{"walletAddress": "<address>"}`, with a bounded timeout and address validation. Errors are returned as values, never thrown into a payment flow. It never changes a verdict and is never called during a build or test.
+- **Buyer pre-sign check.** `checkBuyerAuthorizationValidBefore({ validBefore, expiry })` and Python `check_buyer_authorization_valid_before` check `authorization.validBefore <= receipt.expiry` before signing. Equal is allowed; one second above returns `AUTHORIZATION_OUTLIVES_RECEIPT`; missing or malformed values return `MISSING_FIELD`. No new result code. Use it together with `checkAuthorizationWindowBeforeSigning`.
+- **DNS `payto=` alias.** `v=x402payto1` DNS TXT records accept `a=` and `payto=`. Both equal is accepted, both different is malformed, repeated keys stay malformed. `parseX402PayToTxtRecord`, `evaluatePayToRecords`, `checkPayToDns`, `normalizePayToRecordForDependency` and `wrapPayToDohFetch` are exported; the wrapper rewrites `payto=` records for the `x402-trust-guard` parser without changing that dependency. Python exports the parser and checker in `valid8tion_x402.payto_dns`.
+- **Receipts by wallet.** `listClearanceReceiptsByWallet(address, { role, cursor, limit, network, publicKeys, verifyOffline })` calls the free `GET /api/x402/clearance/by-wallet`, returns receipt summaries and full signed receipts with pagination and input validation, and can run `verifyClearanceReceipt` over each returned receipt. Python: `list_clearance_receipts_by_wallet`.
+- **Longer-lived receipts.** Clearance issuance accepts `ttlSeconds` from `[30, 300, 3600, 86400, 604800]`; the default stays 30 seconds. `expiry` means the window to pay with the receipt has closed, not that the signature or check result became invalid.
+- **Base Sepolia testnet.** `eip155:84532` is accepted in clearance issuance, verification and receipt-first helpers where the network is checked. The documented mainnet network stays `eip155:8453`. A Sepolia receipt does not verify against mainnet terms or the reverse. `checkClearingCompatibility` reports whether a receipt can bind to a clearing-scheme payment, including the existing nonce-first fallback when the scheme has no selectable nonce. Delivery receipts (`Valid8tionDeliveryReceipt`) remain mainnet-only because their EIP-712 domain binds chain ID 8453.
+- **Issuance and timing fields.** Optional signed `issuanceId` (`v8iss_` plus 32 hex) and `issuedAtMs` (whole Unix milliseconds within one second of `issuedAt`) are checked on clearance receipts. Existing receipts without these fields verify as before. `issuanceId` shows two issuances are distinct; `issuedAtMs` is the issuer's signed claim of signing time; an anchor proof shows the receipt existed no later than the anchor block time. None of these proves seller ownership or settlement. Offline anchor helpers: `computeReceiptAnchorLeaf`, `computeReceiptAnchorRoot`, `buildReceiptAnchorProof`, `verifyReceiptAnchorProof`, `verifyReceiptAnchorForReceipt`.
+- **Focus-area client helpers.** Tokenized stocks fields (`pendingMultiplier`, `pausedFeatures`, `oraclePaused`, `feedStaleness`, `offHoursGapBps`, `holderEligibility` for holder, sender and receiver), launchpad B20 fields (`issuer`, `adminRoles`, `pausePowers`, `blocklistControls`, `policyControls`, `supplyCap`, `announcement`), `evaluateCallPlan` and `checkCallPlanRemote` for unsigned Base Earn and 0x Swap `calls[]` plans with per-call findings and the once-only suffix check, optional Commerce Payments `commercePaymentId` binding on clearance and delivery evidence, and Live Record view filters (`listTokenizedStocks`, `getVaultDepositFlows`, `requestPredictionPermit`, `category: "predictions"` on permits). Python mirrors these helpers.
+- **Retired Base surface names.** Documentation uses Coinbase Wallet. Agentic Market is the current name for the surface formerly called Bazaar; the protocol field `extensions.bazaar` is unchanged.
+- **Versions.** Both packages are at 0.11.0. No new required dependency was added. Existing signed formats, result codes, digests, public export names, fixtures and the 137-case receipt-first suite are unchanged.
 
 ## 0.10.0: Live Record and Hire
 
@@ -29,7 +45,7 @@ console.log(summarizeHirePermission(built.permissions[0].permission));
 ```
 
 ```python
-# Python 0.10.0
+# Python 0.11.0
 from valid8tion_x402 import LiveRecordClient, verify_permit, with_trade_permit
 from valid8tion_x402 import build_hire_permissions, summarize_hire_permission, with_hired_trade_permit
 
@@ -123,7 +139,7 @@ attachPrecheckFacilitator(facilitator, {
 ```
 
 ```python
-# Python 0.10.0
+# Python 0.11.0
 from valid8tion_x402 import (
     create_delivery_evidence,
     create_precheck_gate,

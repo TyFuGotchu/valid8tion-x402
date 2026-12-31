@@ -176,6 +176,15 @@ def _validate_fields(fields: Any) -> Dict[str, Any]:
         return {"ok": False, "code": "MISSING_FIELD"}
     if not isinstance(fields.get("keyId"), str):
         return {"ok": False, "code": "MISSING_FIELD"}
+    commerce_payment_id = fields.get("commercePaymentId")
+    if commerce_payment_id is not None:
+        if (
+            not isinstance(commerce_payment_id, str)
+            or len(commerce_payment_id) < 8
+            or len(commerce_payment_id) > 160
+            or not re.fullmatch(r"[A-Za-z0-9_.:-]+", commerce_payment_id)
+        ):
+            return {"ok": False, "code": "MISSING_FIELD"}
     if (
         not _finite_whole(fields.get("deliveredAt"))
         or not _finite_whole(fields.get("checkedAt"))
@@ -373,6 +382,17 @@ def verify_delivery_evidence(input_obj: Any) -> Dict[str, Any]:
             return _make_result("RECEIPT_MISMATCH", issuer, key.get("thumbprint"))
         if evidence.get("termsHash") != terms_hash:
             return _make_result("TERMS_MISMATCH", issuer, key.get("thumbprint"))
+        accepted_commerce = accepted_raw.get("commercePaymentId")
+        if accepted_commerce is not None:
+            if (
+                not isinstance(accepted_commerce, str)
+                or len(accepted_commerce) < 8
+                or len(accepted_commerce) > 160
+                or not re.fullmatch(r"[A-Za-z0-9_.:-]+", accepted_commerce)
+            ):
+                return _make_result("MISSING_FIELD", issuer, key.get("thumbprint"))
+            if evidence.get("commercePaymentId") != accepted_commerce:
+                return _make_result("RECEIPT_MISMATCH", issuer, key.get("thumbprint"))
 
         issuer_host = _host_of_url(evidence.get("issuer"))
         resource_host = _host_of_url(receipt_raw.get("resource"))

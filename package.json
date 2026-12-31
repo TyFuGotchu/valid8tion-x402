@@ -1,6 +1,6 @@
 {
   "name": "valid8tion-x402",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Drop-in x402 pre-payment circuit breaker, co-signed Valid8tion delivery receipts, Valid8 Live Record and Hire helpers for Base.",
   "homepage": "https://quicksilveralgo.com/valid8",
   "repository": {
@@ -169,6 +169,61 @@
         "default": "./dist/cjs/hire.js"
       },
       "default": "./dist/hire.js"
+    },
+    "./clearance": {
+      "import": {
+        "types": "./dist/clearance.d.ts",
+        "default": "./dist/clearance.js"
+      },
+      "require": {
+        "types": "./dist/cjs/clearance.d.ts",
+        "default": "./dist/cjs/clearance.js"
+      },
+      "default": "./dist/clearance.js"
+    },
+    "./builder-code": {
+      "import": {
+        "types": "./dist/builder-code.d.ts",
+        "default": "./dist/builder-code.js"
+      },
+      "require": {
+        "types": "./dist/cjs/builder-code.d.ts",
+        "default": "./dist/cjs/builder-code.js"
+      },
+      "default": "./dist/builder-code.js"
+    },
+    "./plan-guard": {
+      "import": {
+        "types": "./dist/plan-guard.d.ts",
+        "default": "./dist/plan-guard.js"
+      },
+      "require": {
+        "types": "./dist/cjs/plan-guard.d.ts",
+        "default": "./dist/cjs/plan-guard.js"
+      },
+      "default": "./dist/plan-guard.js"
+    },
+    "./contract-precheck": {
+      "import": {
+        "types": "./dist/contract-precheck.d.ts",
+        "default": "./dist/contract-precheck.js"
+      },
+      "require": {
+        "types": "./dist/cjs/contract-precheck.d.ts",
+        "default": "./dist/cjs/contract-precheck.js"
+      },
+      "default": "./dist/contract-precheck.js"
+    },
+    "./payto-proof": {
+      "import": {
+        "types": "./dist/payto-proof.d.ts",
+        "default": "./dist/payto-proof.js"
+      },
+      "require": {
+        "types": "./dist/cjs/payto-proof.d.ts",
+        "default": "./dist/cjs/payto-proof.js"
+      },
+      "default": "./dist/payto-proof.js"
     }
   },
   "files": [
@@ -186,7 +241,7 @@
     "prepack": "npm run build"
   },
   "peerDependencies": {
-    "viem": "^2.0.0",
+    "viem": ">=2.45.0",
     "x402-trust-guard": ">=0.21.0"
   },
   "peerDependenciesMeta": {

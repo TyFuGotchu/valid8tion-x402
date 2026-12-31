@@ -620,7 +620,11 @@ export interface WithHiredTradePermitOptions<T = unknown> {
   hireId?: string;
   listingId?: string;
   recordId?: string;
-  /** Build transactions from the signed context. Builder Code suffix is applied to each hex data field. */
+  /**
+   * Build transactions from the signed context. Return raw hex calldata in `data`.
+   * Each transaction gets raw `data` and `dataSuffix` only; viem >= 2.45.0 appends
+   * the suffix once. For a raw signer, call `appendBuilderCode(tx.data)`.
+   */
   buildTransactions?: (context: SignContext) => Array<Record<string, unknown>> | Promise<Array<Record<string, unknown>>>;
   onReport?: (report: HireTradeGuardReport) => void;
   now?: number;
@@ -872,7 +876,7 @@ export async function withHiredTradePermit<T = unknown>(
     transactions = built.map((tx) => {
       if (!isRecord(tx)) throw new TypeError("each transaction must be an object.");
       const copy: Record<string, unknown> = { ...tx };
-      if (typeof copy.data === "string" && /^0x[0-9a-fA-F]*$/.test(copy.data)) copy.data = appendBuilderCode(copy.data);
+      // Raw calldata plus dataSuffix only. viem >= 2.45.0 appends dataSuffix once.
       copy.dataSuffix = HIRE_BUILDER_CODE_DATA_SUFFIX;
       if (copy.to == null) throw new TypeError("each transaction must have a to field.");
       return copy;

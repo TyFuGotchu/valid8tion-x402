@@ -10,13 +10,14 @@ your own review and audit.
   `ClearancePass` matches payer, `payTo`, asset and amount, consumes the receipt
   digest once, and prints one accepted and several blocked Base Sepolia USDC transfers.
   Every transaction and user operation carries Builder Code `bc_32m3uifx` through
-  `lib/builderCode.ts` (`bc_32m3uifx` ERC-8021 suffix).
+  `../zerodev-kernel-hook/lib/builderCode.ts` (`bc_32m3uifx` ERC-8021 suffix).
 - `live-sepolia.ts` is an opt-in Base Sepolia script (chain `84532`, USDC
   `0x036CbD53842c5426634e7929541eC2318f3dCF7e`). It refuses any chain other than
   `84532`, reads keys from environment variables, requests
   `onchainPass: { enabled, verifyingContract, account, nonce }`, and sends each user
-  operation with the Builder Code `dataSuffix` capability. Do not run it without your
-  own key and endpoint review.
+  operation with the Builder Code suffix appended once to `userOp.callData`. ERC-4337
+  has no `dataSuffix` capability; `capabilities` is EIP-5792 `wallet_sendCalls` only.
+  Do not run it without your own key and endpoint review.
 - `demo.test.ts` runs offline. It imports no network client and no `@zerodev/sdk`.
 
 ## Security notes

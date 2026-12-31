@@ -18,7 +18,7 @@ export interface WithValid8Options extends FacilitatorCircuitBreakerOptions {
    * to make the hook return { abort: true, reason } and stop payment creation.
    */
   failClosed?: boolean;
-  /** Optional fixed agent id, or a resolver from the payment-creation context. */
+  /** Optional pinned agent id, or a resolver from the payment-creation context. */
   agentId?: string | number | bigint;
   getAgentId?: (context: unknown) => string | number | bigint | undefined;
   /** Called with every decision. Never contains secrets. */

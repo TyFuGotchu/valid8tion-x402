@@ -521,8 +521,11 @@ describe("Live Record signer guard", () => {
     expect(sent.txHash).toBe("0x" + "3".repeat(64));
     const tx = sendTransaction.mock.calls[0][0] as Record<string, unknown>;
     expect(tx.dataSuffix).toBe("0x62635f33326d33756966780b0080218021802180218021802180218021");
-    expect(tx.data).toBe("0x12345678" + "62635f33326d33756966780b0080218021802180218021802180218021");
-    expect(appendBuilderCode(tx.data as string)).toBe(tx.data);
+    expect(tx.data).toBe("0x12345678");
+    expect(appendBuilderCode(tx.data as string)).toBe(
+      "0x12345678" + "62635f33326d33756966780b0080218021802180218021802180218021"
+    );
+    expect(appendBuilderCode(appendBuilderCode(tx.data as string))).toBe(appendBuilderCode(tx.data as string));
     expect(() => appendBuilderCode("0xzz")).toThrow(TypeError);
   });
 

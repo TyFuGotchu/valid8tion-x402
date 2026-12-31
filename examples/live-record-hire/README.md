@@ -1,6 +1,6 @@
 # Live Record + Hire examples
 
-Small TypeScript examples for the 0.10.0 Live Record and Hire helpers. They show call shapes. They are not a trading system and do not run trades.
+Small TypeScript examples for the 0.11.0 Live Record and Hire helpers. They show call shapes. They are not a trading system and do not run trades.
 
 - `agent-loop.ts`: request a trade permit, verify it offline, enforce it with `withTradePermit`, and submit the execution hash.
 - `hired-agent.ts`: a hired agent serves a user account with `withHiredTradePermit`, limits, an active check, minimum output, Builder Code `bc_32m3uifx`, and execution reporting.

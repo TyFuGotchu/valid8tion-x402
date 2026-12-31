@@ -39,7 +39,7 @@ import {
 } from "viem";
 import { baseSepolia } from "viem/chains";
 import { privateKeyToAccount } from "viem/accounts";
-import { getBuilderCodeCapabilities } from "../zerodev-kernel-hook/lib/builderCode.js";
+import { appendBuilderCodeIdempotent } from "../zerodev-kernel-hook/lib/builderCode.js";
 
 const VALID8_API = "https://quicksilveralgo.com";
 const SEPOLIA_CHAIN_ID = 84532;
@@ -340,9 +340,8 @@ async function main(): Promise<void> {
     apiKey,
   });
 
-  // Builder Code bc_32m3uifx is attached through dataSuffix capabilities on every
-  // user operation, as in the other ZeroDev examples in this repository.
-  const builderCapabilities = getBuilderCodeCapabilities();
+  // Builder Code bc_32m3uifx is appended once to each userOp.callData. ERC-4337
+  // has no dataSuffix capability; capabilities is EIP-5792 (wallet_sendCalls) only.
 
   const registerData = encodeFunctionData({
     abi: VALID8_HOOK_ABI,
@@ -353,8 +352,7 @@ async function main(): Promise<void> {
     { to: hookAddress, value: 0n, data: registerData },
   ]);
   const registerOpHash = await kernelClient.sendUserOperation({
-    callData: registerCallData,
-    capabilities: builderCapabilities,
+    callData: appendBuilderCodeIdempotent(registerCallData),
   });
   const registerReceipt = await kernelClient.waitForUserOperationReceipt({ hash: registerOpHash });
   if (!registerReceipt.success) throw new Error("ClearancePass registration UserOp failed.");
@@ -368,8 +366,7 @@ async function main(): Promise<void> {
     { to: SEPOLIA_USDC, value: 0n, data: transferData },
   ]);
   const transferOpHash = await kernelClient.sendUserOperation({
-    callData: transferCallData,
-    capabilities: builderCapabilities,
+    callData: appendBuilderCodeIdempotent(transferCallData),
   });
   const transferReceipt = await kernelClient.waitForUserOperationReceipt({ hash: transferOpHash });
   if (!transferReceipt.success) throw new Error("Guarded USDC transfer UserOp failed.");

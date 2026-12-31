@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import {
   BASE_BUILDER_CODE,
   BASE_BUILDER_CODE_DATA_SUFFIX,
+  appendBuilderCodeIdempotent,
+  countBuilderCodeSuffix,
   getBuilderCodeCapabilities,
 } from "../zerodev-kernel-hook/lib/builderCode.js";
 import { runDemo, evaluateSessionPolicy } from "./demo.js";
@@ -31,6 +33,9 @@ describe("zerodev receipt demo (offline)", () => {
     expect(names).toContain("pass_replay");
     expect(names).toContain("amount_exceeds_pass");
     expect(getBuilderCodeCapabilities().dataSuffix.value).toBe(BASE_BUILDER_CODE_DATA_SUFFIX);
+    const appended = appendBuilderCodeIdempotent("0x1234");
+    expect(countBuilderCodeSuffix(appended)).toBe(1);
+    expect(appendBuilderCodeIdempotent(appended)).toBe(appended);
   });
 
   it("blocks an expired pre-settlement receipt and a bad signature", async () => {
@@ -50,7 +55,9 @@ describe("zerodev receipt demo (offline)", () => {
     expect(source).toContain("84532");
     expect(source).toContain("assertSepoliaChain");
     expect(source).toContain("onchainPass");
-    expect(source).toContain("builderCapabilities");
+    expect(source).toContain("appendBuilderCodeIdempotent");
+    expect(source).not.toContain("capabilities: builderCapabilities");
+    expect(source).not.toContain("sendUserOperation({\n    callData: registerCallData,\n    capabilities");
     expect(source).toContain("bc_32m3uifx");
     expect(source).not.toMatch(/\b8453\b/);
     expect(source).not.toContain("@x402");

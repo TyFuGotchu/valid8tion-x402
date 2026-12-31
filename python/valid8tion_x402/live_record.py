@@ -222,9 +222,9 @@ def _normalize_keys(keys: Any) -> List[Tuple[Optional[str], Any]]:
     return out
 
 
-def _field_set_reasons(record: Dict[str, Any], expected: Sequence[str]) -> List[str]:
+def _field_set_reasons(record: Dict[str, Any], expected: Sequence[str], optional: Sequence[str] = ()) -> List[str]:
     reasons: List[str] = []
-    if any(key not in expected for key in record.keys()):
+    if any(key not in expected and key not in optional for key in record.keys()):
         reasons.append("unknown_field")
     if any(key not in record for key in expected):
         reasons.append("missing_field")
@@ -495,7 +495,9 @@ def verify_permit(permit: Any, keys: Any, now: Optional[int] = None) -> Dict[str
     reasons, obj, key_id, schema = _verify_signed(permit, TRADE_PERMIT_SCHEMA, keys)
     if obj is None or schema != TRADE_PERMIT_SCHEMA:
         return {"valid": False, "reasons": reasons, "schema": schema, "keyId": key_id}
-    reasons = list(reasons) + _field_set_reasons(obj, _PERMIT_FIELDS)
+    reasons = list(reasons) + _field_set_reasons(obj, _PERMIT_FIELDS, ("category",))
+    if obj.get("category") is not None and obj.get("category") != "predictions":
+        reasons.append("category_malformed")
     if not isinstance(obj.get("permitId"), str) or not re.fullmatch(r"pmt_[0-9a-f]{24}", obj.get("permitId", "")):
         reasons.append("permit_id_malformed")
     if obj.get("chainId") != LIVE_RECORD_CHAIN_ID:
@@ -985,6 +987,19 @@ class LiveRecordClient:
         body["nextCursor"] = body.get("nextCursor") if isinstance(body.get("nextCursor"), str) else None
         return body
 
+    def list_tokenized_stocks(self, **query: Any) -> Dict[str, Any]:
+        return self.list_records(track="stocks", **query)
+
+    def get_vault_deposit_flows(self, record_id: str, cursor: Optional[str] = None, limit: Optional[int] = None) -> Dict[str, Any]:
+        body = self.get_ledger(record_id, cursor=cursor, limit=limit)
+        body["rows"] = filter_vault_deposit_flows(body["rows"])
+        return body
+
+    def request_prediction_permit(self, body: Dict[str, Any]) -> Dict[str, Any]:
+        request = dict(body)
+        request["category"] = "predictions"
+        return self.create_trade_permit(request)
+
     def get_record(self, record_id: str) -> Dict[str, Any]:
         _assert_record_id(record_id)
         return self._request("GET", f"/api/v1/records/{record_id}")
@@ -1110,12 +1125,82 @@ class TradePermitGuardError(Exception):
 
 
 def append_builder_code(calldata: str) -> str:
+    """Append the ERC-8021 Builder Code suffix once to raw calldata or userOp.callData.
+
+    Idempotent. Do not combine with viem dataSuffix on the same transaction:
+    viem >= 2.45.0 appends dataSuffix itself, so viem signers pass raw data and
+    dataSuffix only.
+    """
     if not isinstance(calldata, str) or not re.fullmatch(r"0x[0-9a-fA-F]*", calldata):
         raise TypeError("calldata must be hex.")
     suffix = HIRE_BUILDER_CODE_DATA_SUFFIX[2:].lower()
     if calldata.lower().endswith(suffix):
         return calldata
     return calldata + suffix
+
+
+def count_builder_code_suffix(calldata: Any) -> int:
+    if not isinstance(calldata, str) or not re.fullmatch(r"0x[0-9a-fA-F]*", calldata):
+        return 0
+    lower = calldata.lower()[2:]
+    suffix = HIRE_BUILDER_CODE_DATA_SUFFIX[2:].lower()
+    count = 0
+    start = 0
+    while True:
+        at = lower.find(suffix, start)
+        if at < 0:
+            break
+        count += 1
+        start = at + len(suffix)
+    return count
+
+
+LIVE_RECORD_VIEW_QUERIES = {
+    "tokenizedStocks": {"track": "stocks"},
+    "predictions": {"category": "predictions"},
+    "vaultDeposits": {"ledgerKinds": ["deposit", "withdrawal"]},
+}
+
+
+def is_tokenized_stocks_record(record: Any) -> bool:
+    return isinstance(record, dict) and record.get("track") == "stocks"
+
+
+def is_vault_deposit_ledger_row(row: Any) -> bool:
+    return isinstance(row, dict) and row.get("kind") in ("deposit", "withdrawal")
+
+
+def is_prediction_permit(permit: Any) -> bool:
+    return isinstance(permit, dict) and permit.get("category") == "predictions"
+
+
+def filter_tokenized_stocks_records(records: Iterable[Any]) -> List[Any]:
+    return [record for record in records if is_tokenized_stocks_record(record)]
+
+
+def filter_vault_deposit_flows(rows: Iterable[Any]) -> List[Any]:
+    return [row for row in rows if is_vault_deposit_ledger_row(row)]
+
+
+def filter_prediction_permits(permits: Iterable[Any]) -> List[Any]:
+    return [permit for permit in permits if is_prediction_permit(permit)]
+
+
+def summarize_prediction_outcomes(permits: Iterable[Any], executions: Iterable[Any] = ()) -> List[Dict[str, Any]]:
+    by_permit = {}
+    for execution in executions:
+        if isinstance(execution, dict) and isinstance(execution.get("permitId"), str):
+            by_permit[execution["permitId"]] = execution
+    out: List[Dict[str, Any]] = []
+    for permit in filter_prediction_permits(permits):
+        execution = by_permit.get(permit.get("permitId"))
+        out.append({
+            "permitId": permit.get("permitId") if isinstance(permit.get("permitId"), str) else None,
+            "decision": permit.get("decision"),
+            "result": execution.get("result") if execution else None,
+            "reasons": (execution.get("reasons") if execution else permit.get("reasons")) or [],
+        })
+    return out
 
 
 def _validate_permit_request(request: Any) -> Dict[str, Any]:
@@ -1135,6 +1220,8 @@ def _validate_permit_request(request: Any) -> Dict[str, Any]:
     rid = request.get("recordId")
     if rid is not None and (not isinstance(rid, str) or not re.fullmatch(r"rec_[0-9a-f]{24}", rid)):
         raise TypeError("recordId must be a record id.")
+    if request.get("category") is not None and request.get("category") != "predictions":
+        raise TypeError("category must be predictions when present.")
     return request
 
 

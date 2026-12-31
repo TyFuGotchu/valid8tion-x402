@@ -223,7 +223,7 @@ class HireTests(unittest.TestCase):
         })
         self.assertTrue(result["signed"])
         self.assertEqual(result["permit"]["permitId"], permit["permitId"])
-        self.assertEqual(result["transactions"][0]["data"], "0x12345678" + HIRE_BUILDER_CODE_DATA_SUFFIX[2:])
+        self.assertEqual(result["transactions"][0]["data"], "0x12345678")
         self.assertEqual(result["transactions"][0]["dataSuffix"], HIRE_BUILDER_CODE_DATA_SUFFIX)
         self.assertEqual(seen[0]["transactions"][0]["dataSuffix"], HIRE_BUILDER_CODE_DATA_SUFFIX)
         stop.wait(1)

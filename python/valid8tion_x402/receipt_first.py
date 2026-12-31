@@ -920,6 +920,8 @@ def _verify_core(input_obj: Any, pre_settlement: bool) -> Dict[str, Any]:
             or not _same_field(au.get("value"), accepted.get("amount"))
         ):
             return _make_result("PAYMENT_NOT_TERMS", issuer, thumbprint)
+        if accepted.get("network") not in ("eip155:8453", "eip155:84532"):
+            return _make_result("PAYMENT_NOT_TERMS", issuer, thumbprint)
         if r.get("verdict") != "approve":
             return _make_result("NOT_APPROVED", issuer, thumbprint)
         if _dict_outcome(r.get("standing")) != "pass" or _dict_outcome(r.get("intentBinding")) != "pass":

@@ -313,7 +313,7 @@ describe("x402 receipt-first v2 conformance (suite 1955161, 117 + 16 + 4 Mode 1)
   it("pins src/receipt-first-v2.ts after the 0.9.1 non-finite clock patch", () => {
     const raw = readFileSync(new URL("./receipt-first-v2.ts", import.meta.url));
     expect(createHash("sha256").update(raw).digest("hex")).toBe(
-      "cb4a4cffd0c89842b0e4e4cd4636c697d6665931c802077ac6c49a477d0b93ca"
+      "21093092dc0e1c4a2edf7551edc9dd5a22f6f9ee9f41a488df189b535cdd735a"
     );
   });
 

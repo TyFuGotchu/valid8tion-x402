@@ -168,6 +168,8 @@ export interface TradePermit {
   mode: "shadow" | "enforce";
   issuedAt: number;
   expiresAt: number;
+  /** Optional additive category for forecasting entries and outcomes. */
+  category?: "predictions";
   keyId: string;
   signature: string;
 }
@@ -195,6 +197,8 @@ export interface PermitRequestInput {
   policy?: PermitPolicy;
   mode: "shadow" | "enforce";
   paymentRefs?: string[];
+  /** Optional additive category. "predictions" records prediction-market entries and outcomes. */
+  category?: "predictions";
 }
 
 export interface AssetState {
@@ -389,6 +393,7 @@ const PERMIT_FIELDS = [
   "keyId",
   "signature",
 ] as const;
+const PERMIT_OPTIONAL_FIELDS = ["category"] as const;
 
 const EXECUTION_FIELDS = [
   "schema",
@@ -401,10 +406,10 @@ const EXECUTION_FIELDS = [
   "signature",
 ] as const;
 
-function fieldSetReasons(record: Record<string, unknown>, expected: readonly string[]): string[] {
+function fieldSetReasons(record: Record<string, unknown>, expected: readonly string[], optional: readonly string[] = []): string[] {
   const reasons: string[] = [];
   const keys = Object.keys(record);
-  if (keys.some((key) => !expected.includes(key))) reasons.push("unknown_field");
+  if (keys.some((key) => !expected.includes(key) && !optional.includes(key))) reasons.push("unknown_field");
   if (expected.some((key) => !Object.prototype.hasOwnProperty.call(record, key))) reasons.push("missing_field");
   return reasons;
 }
@@ -706,7 +711,8 @@ export function verifyPermit(
     return { valid: false, reasons: checked.base, schema: checked.schema, keyId: checked.keyId };
   }
   const obj = checked.obj;
-  const reasons = [...checked.base, ...fieldSetReasons(obj, PERMIT_FIELDS)];
+  const reasons = [...checked.base, ...fieldSetReasons(obj, PERMIT_FIELDS, PERMIT_OPTIONAL_FIELDS)];
+  if (obj.category !== undefined && obj.category !== "predictions") reasons.push("category_malformed");
   if (typeof obj.permitId !== "string" || !/^pmt_[0-9a-f]{24}$/.test(obj.permitId)) reasons.push("permit_id_malformed");
   if (obj.chainId !== LIVE_RECORD_CHAIN_ID) reasons.push("chain_id_malformed");
   if (!isLowerAddress(obj.wallet)) reasons.push("wallet_malformed");
@@ -1285,6 +1291,22 @@ export class LiveRecordClient {
     return { ...body, records: Array.isArray(body.records) ? body.records : [], nextCursor: typeof body.nextCursor === "string" ? body.nextCursor : null };
   }
 
+  /** Tokenized Stocks view: sends the site query track=stocks. */
+  async listTokenizedStocks(query: { minDays?: number; minFills?: number; cursor?: string; limit?: number } = {}): Promise<{ records: unknown[]; nextCursor: string | null; [key: string]: unknown }> {
+    return this.listRecords({ ...query, track: "stocks" });
+  }
+
+  /** Prediction entries: issues a permit with category=predictions. */
+  async requestPredictionPermit(request: Omit<PermitRequestInput, "category">): Promise<TradePermit> {
+    return this.createTradePermit({ ...request, category: "predictions" });
+  }
+
+  /** Vault deposit flows: reads the ledger page and keeps deposit and withdrawal rows. */
+  async getVaultDepositFlows(recordId: string, query: { cursor?: string; limit?: number } = {}): Promise<{ rows: LedgerEvent[]; nextCursor: string | null }> {
+    const page = await this.getLedger(recordId, query);
+    return { ...page, rows: filterVaultDepositFlows(page.rows) };
+  }
+
   async getRecord(recordId: string): Promise<Record<string, unknown>> {
     assertRecordId(recordId);
     return this.request("GET", `/api/v1/records/${recordId}`);
@@ -1473,6 +1495,9 @@ function validatePermitRequest(request: unknown): PermitRequestInput {
   if (request.recordId != null && (typeof request.recordId !== "string" || !/^rec_[0-9a-f]{24}$/.test(request.recordId))) {
     throw new TypeError("recordId must be a record id.");
   }
+  if (request.category != null && request.category !== "predictions") {
+    throw new TypeError("category must be predictions when present.");
+  }
   return request as unknown as PermitRequestInput;
 }
 
@@ -1651,7 +1676,14 @@ export interface ViemLikeWalletClient {
 
 export interface ViemPermitSignerOptions {
   walletClient: ViemLikeWalletClient;
-  /** Build the transaction from the permit context. Its data gets the Builder Code suffix when hex. */
+  /**
+   * Build the transaction from the permit context. Return raw hex calldata in `data`.
+   * This signer sets `dataSuffix` on the transaction and leaves `data` unchanged,
+   * because viem >= 2.45.0 appends `dataSuffix` once when sending. Do not append
+   * the suffix to `data` in the builder: that path produces two suffixes on viem.
+   * For a raw signer that does not read `dataSuffix`, call `appendBuilderCode(tx.data)`
+   * or use `context.appendBuilderCode(tx.data)` before sending.
+   */
   buildTransaction: (context: SignContext) => Record<string, unknown> | Promise<Record<string, unknown>>;
   account?: unknown;
 }
@@ -1665,7 +1697,7 @@ export function createViemPermitSigner(options: ViemPermitSignerOptions): Permit
     const built = await options.buildTransaction(context);
     if (!isRecord(built)) throw new TypeError("buildTransaction must return a transaction object.");
     const tx: Record<string, unknown> = { ...built };
-    if (typeof tx.data === "string" && /^0x[0-9a-fA-F]*$/.test(tx.data)) tx.data = appendBuilderCode(tx.data);
+    // Raw calldata plus dataSuffix only. viem >= 2.45.0 appends dataSuffix once.
     tx.dataSuffix = HIRE_BUILDER_CODE_DATA_SUFFIX;
     if (options.account !== undefined) tx.account = options.account;
     const txHash = await options.walletClient.sendTransaction(tx);
@@ -1681,12 +1713,101 @@ export const HIRE_BUILDER_CODE = "bc_32m3uifx";
 export const HIRE_BUILDER_CODE_DATA_SUFFIX =
   "0x62635f33326d33756966780b0080218021802180218021802180218021";
 
+/**
+ * Append the ERC-8021 Builder Code suffix once to raw calldata. Idempotent.
+ * Use this for raw signed transactions and ERC-4337 userOp.callData. Do not combine
+ * it with viem `dataSuffix` on the same transaction. viem >= 2.45.0 appends
+ * `dataSuffix` itself, so viem signers must pass raw `data` and `dataSuffix` only.
+ */
 export function appendBuilderCode(calldata: string): string {
   if (typeof calldata !== "string" || !/^0x[0-9a-fA-F]*$/.test(calldata)) throw new TypeError("calldata must be hex.");
   const suffix = HIRE_BUILDER_CODE_DATA_SUFFIX.slice(2).toLowerCase();
   const lower = calldata.toLowerCase();
   if (lower.endsWith(suffix)) return calldata;
   return `${calldata}${suffix}`;
+}
+
+/** Count occurrences of the Base Builder Code suffix in hex calldata or a userOp callData. */
+export function countBuilderCodeSuffix(calldata: unknown): number {
+  if (typeof calldata !== "string" || !/^0x[0-9a-fA-F]*$/.test(calldata)) return 0;
+  const lower = calldata.toLowerCase().replace(/^0x/, "");
+  const needle = HIRE_BUILDER_CODE_DATA_SUFFIX.slice(2).toLowerCase();
+  let count = 0;
+  let from = 0;
+  for (;;) {
+    const index = lower.indexOf(needle, from);
+    if (index < 0) break;
+    count += 1;
+    from = index + needle.length;
+  }
+  return count;
+}
+
+/* ------------------------------------------------------------------ *
+ * Focus-area view filters (site field names)
+ * ------------------------------------------------------------------ */
+
+export type LiveRecordView = "tokenized-stocks" | "vault-deposits" | "predictions";
+
+/** Query parameters the site uses for the Tokenized Stocks view. */
+export const LIVE_RECORD_VIEW_QUERIES = {
+  tokenizedStocks: { track: "stocks" },
+  predictions: { category: "predictions" },
+  vaultDeposits: { ledgerKinds: ["deposit", "withdrawal"] },
+} as const;
+
+export function isTokenizedStocksRecord(record: unknown): boolean {
+  return isRecord(record) && record.track === "stocks";
+}
+
+export function isVaultDepositLedgerRow(row: unknown): boolean {
+  return isRecord(row) && (row.kind === "deposit" || row.kind === "withdrawal");
+}
+
+export function isPredictionPermit(permit: unknown): boolean {
+  return isRecord(permit) && permit.category === "predictions";
+}
+
+/** Keep only Tokenized Stocks records returned by the site (track=stocks). */
+export function filterTokenizedStocksRecords<T>(records: readonly T[]): T[] {
+  return records.filter((record) => isTokenizedStocksRecord(record));
+}
+
+/** Keep only vault deposit and withdrawal flow rows from a Live Record ledger. */
+export function filterVaultDepositFlows<T>(rows: readonly T[]): T[] {
+  return rows.filter((row) => isVaultDepositLedgerRow(row));
+}
+
+/** Keep only prediction-market permits (category=predictions). */
+export function filterPredictionPermits<T>(permits: readonly T[]): T[] {
+  return permits.filter((permit) => isPredictionPermit(permit));
+}
+
+export interface PredictionPermitOutcome {
+  permitId: string | null;
+  decision: "allow" | "hold" | "unknown" | null;
+  result: "matched" | "mismatched" | "late" | "failed" | null;
+  reasons: string[];
+}
+
+/** Join prediction permits with execution outcomes by permitId. */
+export function summarizePredictionOutcomes(
+  permits: readonly TradePermit[],
+  executions: readonly TradeExecution[] = []
+): PredictionPermitOutcome[] {
+  const byPermit = new Map<string, TradeExecution>();
+  for (const execution of executions) {
+    if (isRecord(execution) && typeof execution.permitId === "string") byPermit.set(execution.permitId, execution);
+  }
+  return filterPredictionPermits(permits).map((permit) => {
+    const execution = byPermit.get(permit.permitId);
+    return {
+      permitId: typeof permit.permitId === "string" ? permit.permitId : null,
+      decision: permit.decision ?? null,
+      result: execution?.result ?? null,
+      reasons: execution?.reasons ?? permit.reasons ?? [],
+    };
+  });
 }
 
 export const LIVE_RECORD_DISCOVERY_METHODOLOGY = {

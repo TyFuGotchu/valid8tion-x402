@@ -39,7 +39,7 @@ import {
 } from "viem";
 import { base } from "viem/chains";
 import { privateKeyToAccount } from "viem/accounts";
-import { getBuilderCodeCapabilities } from "../zerodev-kernel-hook/lib/builderCode";
+import { appendBuilderCodeIdempotent } from "../zerodev-kernel-hook/lib/builderCode";
 
 const VALID8_API = "https://quicksilveralgo.com";
 const BASE_CHAIN_ID = 8453;
@@ -344,8 +344,7 @@ async function main(): Promise<void> {
   });
   const registerCallData = await account.encodeCalls([{ to: hookAddress, value: 0n, data: registerData }]);
   const registerOpHash = await kernelClient.sendUserOperation({
-    callData: registerCallData,
-    capabilities: getBuilderCodeCapabilities(),
+    callData: appendBuilderCodeIdempotent(registerCallData),
   });
   const registerReceipt = await kernelClient.waitForUserOperationReceipt({ hash: registerOpHash });
   if (!registerReceipt.success) throw new Error("ClearancePass registration UserOp failed.");
@@ -357,8 +356,7 @@ async function main(): Promise<void> {
   });
   const transferCallData = await account.encodeCalls([{ to: asset, value: 0n, data: transferData }]);
   const transferOpHash = await kernelClient.sendUserOperation({
-    callData: transferCallData,
-    capabilities: getBuilderCodeCapabilities(),
+    callData: appendBuilderCodeIdempotent(transferCallData),
   });
   const transferReceipt = await kernelClient.waitForUserOperationReceipt({ hash: transferOpHash });
   if (!transferReceipt.success) throw new Error("Guarded transfer UserOp failed.");

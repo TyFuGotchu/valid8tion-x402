@@ -39,3 +39,36 @@ def check_authorization_window_before_signing(input=None):
         return now + latency < valid_before
     except Exception:
         return False
+
+
+def _whole_seconds(value):
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value if 0 <= value <= _MAX_SAFE_INTEGER else None
+    if isinstance(value, str) and value.isdigit() and (value == "0" or not value.startswith("0")):
+        parsed = int(value)
+        return parsed if parsed <= _MAX_SAFE_INTEGER else None
+    return None
+
+
+def check_buyer_authorization_valid_before(input=None):
+    """Buyer-side pre-sign check: authorization.validBefore <= receipt.expiry.
+
+    Returns a dict with decision (allow|refuse), allow (bool), reasons, validBefore
+    and expiry. Uses existing Mode 1 result codes only: MISSING_FIELD for missing
+    or malformed values and AUTHORIZATION_OUTLIVES_RECEIPT when validBefore is
+    greater than expiry. validBefore equal to expiry is allowed.
+    """
+    try:
+        if not isinstance(input, dict):
+            return {"decision": "refuse", "allow": False, "reasons": ["MISSING_FIELD"], "validBefore": None, "expiry": None}
+        valid_before = _whole_seconds(input.get("validBefore"))
+        expiry = _whole_seconds(input.get("expiry"))
+        if valid_before is None or expiry is None:
+            return {"decision": "refuse", "allow": False, "reasons": ["MISSING_FIELD"], "validBefore": valid_before, "expiry": expiry}
+        if valid_before > expiry:
+            return {"decision": "refuse", "allow": False, "reasons": ["AUTHORIZATION_OUTLIVES_RECEIPT"], "validBefore": valid_before, "expiry": expiry}
+        return {"decision": "allow", "allow": True, "reasons": [], "validBefore": valid_before, "expiry": expiry}
+    except Exception:
+        return {"decision": "refuse", "allow": False, "reasons": ["MISSING_FIELD"], "validBefore": None, "expiry": None}

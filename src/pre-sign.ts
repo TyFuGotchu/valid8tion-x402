@@ -148,6 +148,59 @@ export interface AuthorizationWindowBeforeSigningInput {
   validBefore: number;
 }
 
+export interface BuyerAuthorizationValidBeforeInput {
+  /** authorization.validBefore in whole UNIX seconds, or a decimal integer string. */
+  validBefore: number | string;
+  /** receipt.expiry in whole UNIX seconds, or a decimal integer string. */
+  expiry: number | string;
+}
+
+export interface BuyerAuthorizationValidBeforeResult {
+  decision: "allow" | "refuse";
+  allow: boolean;
+  reasons: string[];
+  validBefore: number | null;
+  expiry: number | null;
+}
+
+function wholeSeconds(value: unknown): number | null {
+  if (typeof value === "number") {
+    return wholeNonNegative(value) ? value : null;
+  }
+  if (typeof value === "string" && /^(0|[1-9]\d{0,15})$/.test(value)) {
+    const parsed = Number(value);
+    return wholeNonNegative(parsed) ? parsed : null;
+  }
+  return null;
+}
+
+/**
+ * Buyer-side pre-sign check: authorization.validBefore must be at or below
+ * receipt.expiry. Uses the existing Mode 1 result codes only. Missing or
+ * malformed fields return MISSING_FIELD. validBefore > expiry returns
+ * AUTHORIZATION_OUTLIVES_RECEIPT. validBefore equal to expiry is allowed.
+ */
+export function checkBuyerAuthorizationValidBefore(
+  input: BuyerAuthorizationValidBeforeInput | null | undefined
+): BuyerAuthorizationValidBeforeResult {
+  try {
+    if (!input || typeof input !== "object" || Array.isArray(input)) {
+      return { decision: "refuse", allow: false, reasons: ["MISSING_FIELD"], validBefore: null, expiry: null };
+    }
+    const validBefore = wholeSeconds((input as BuyerAuthorizationValidBeforeInput).validBefore);
+    const expiry = wholeSeconds((input as BuyerAuthorizationValidBeforeInput).expiry);
+    if (validBefore === null || expiry === null) {
+      return { decision: "refuse", allow: false, reasons: ["MISSING_FIELD"], validBefore, expiry };
+    }
+    if (validBefore > expiry) {
+      return { decision: "refuse", allow: false, reasons: ["AUTHORIZATION_OUTLIVES_RECEIPT"], validBefore, expiry };
+    }
+    return { decision: "allow", allow: true, reasons: [], validBefore, expiry };
+  } catch {
+    return { decision: "refuse", allow: false, reasons: ["MISSING_FIELD"], validBefore: null, expiry: null };
+  }
+}
+
 function wholeNonNegative(value: unknown): value is number {
   return (
     typeof value === "number" &&

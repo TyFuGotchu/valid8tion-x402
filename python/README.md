@@ -9,6 +9,19 @@ Pre-payment liveness circuit breaker and trust layer SDK for Base AI agents and 
 - Weekly live report: https://quicksilveralgo.com/valid8/reports/weekly
 - Package page (after PyPI publish): https://pypi.org/project/valid8tion-x402/
 
+## 0.11.0: Builder Code, Sepolia testnet and focus helpers
+
+Version 0.11.0 keeps Python parity with the TypeScript 0.11.0 helpers.
+
+- **Builder Code.** `append_builder_code` stays exported and idempotent for raw calldata and ERC-4337 `userOp.callData`. `with_hired_trade_permit` passes raw `data` and `dataSuffix` only; viem `>= 2.45.0` appends the suffix once. `register_agent_builder_code` calls `POST https://api.base.dev/v1/agents/builder-codes` with a timeout and validation and returns errors as values; it never changes a verdict and is never called by build or tests.
+- **Buyer validBefore check.** `check_buyer_authorization_valid_before({ "validBefore", "expiry" })` checks `authorization.validBefore <= receipt.expiry` before signing. Equal is allowed, one second above returns `AUTHORIZATION_OUTLIVES_RECEIPT`, malformed values return `MISSING_FIELD`.
+- **DNS `payto=` alias.** `parse_x402_payto_txt_record`, `evaluate_payto_records` and `check_payto_dns` accept `a=` and `payto=` in `v=x402payto1` records; equal values are accepted, different values and repeated keys are malformed. The DoH endpoint is set by the package and bounded by a timeout.
+- **Receipts by wallet.** `list_clearance_receipts_by_wallet` calls the free `GET /api/x402/clearance/by-wallet` with pagination, validation and optional offline verification. `verify_clearance_receipt` and `check_clearance_receipt_binding` are exported.
+- **Longer-lived receipts and Sepolia.** `issue_clearance_receipt` accepts `ttlSeconds` in `[30, 300, 3600, 86400, 604800]` (default 30). Base Sepolia `eip155:84532` is accepted as testnet; mainnet stays `eip155:8453`. `check_clearing_compatibility` reports clearing-scheme binding and the nonce-first fallback. `expiry` means the window to pay has closed, not that the signature or check result became invalid.
+- **Timing and anchors.** Optional `issuanceId` and `issuedAtMs` are checked. `issuanceId` shows distinct issuances; `issuedAtMs` is the issuer's signed clock claim; an anchor proof shows the receipt existed no later than the anchor block time. None proves seller ownership or settlement. Anchor helpers: `compute_receipt_anchor_leaf`, `compute_receipt_anchor_root`, `build_receipt_anchor_proof`, `verify_receipt_anchor_proof`, `verify_receipt_anchor_for_receipt`.
+- **Focus helpers.** `evaluate_call_plan`, `check_call_plan_remote`, `precheck_contract`, tokenized stock and launchpad B20 field helpers, optional `commercePaymentId` binding on delivery evidence and clearance, and Live Record view filters (`list_tokenized_stocks`, `get_vault_deposit_flows`, `request_prediction_permit`, permit `category: "predictions"`).
+- **Names and versions.** Agentic Market is the current name for the surface formerly called Bazaar; the protocol field `extensions.bazaar` is unchanged. Version 0.11.0 adds no required dependency and changes no existing signed format, result code, digest, export name or fixture. Tests still cover the 137-case receipt-first suite.
+
 ## 0.10.0: Live Record and Hire
 
 Version 0.10.0 adds the Live Record and Hire helpers in `valid8tion_x402.live_record` and `valid8tion_x402.hire`, and exports them from the root package.

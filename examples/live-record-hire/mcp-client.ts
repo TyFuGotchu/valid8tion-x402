@@ -17,7 +17,7 @@ async function rpc(method: string, params: Record<string, unknown>, id: number) 
 }
 
 export async function mcpClientExample(recordId: string) {
-  await rpc("initialize", { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "example", version: "0.10.0" } }, 1);
+  await rpc("initialize", { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "example", version: "0.11.0" } }, 1);
   const tools = await rpc("tools/list", {}, 2);
   console.log("tool count", tools.result?.tools?.length ?? 0);
 

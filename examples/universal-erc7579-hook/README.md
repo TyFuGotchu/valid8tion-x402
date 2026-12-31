@@ -56,7 +56,7 @@ const account = await createKernelAccount(publicClient, {
 });
 ```
 
-`install-universal-hook.ts` shows the full register-then-execute flow.
+`install-universal-hook.ts` shows the full register-then-execute flow, including the Builder Code `bc_32m3uifx` suffix appended once to each ERC-4337 `userOp.callData`.
 
 ### Rhinestone
 

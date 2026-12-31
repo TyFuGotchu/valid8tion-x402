@@ -62,6 +62,8 @@ export interface DeliveryEvidence {
   payer?: string;
   payTo?: string;
   resource?: string;
+  /** Optional Commerce Payments Protocol payment identifier binding. */
+  commercePaymentId?: string;
   [key: string]: unknown;
 }
 
@@ -79,6 +81,7 @@ export interface CreateDeliveryEvidenceFields {
   payer?: string;
   payTo?: string;
   resource?: string;
+  commercePaymentId?: string;
   [key: string]: unknown;
 }
 
@@ -335,6 +338,17 @@ function validateFields(fields: unknown): { ok: true; unsigned: Record<string, u
   }
   if (!isDeliverableOutcome(values.outcome)) return { ok: false, code: "MISSING_FIELD" };
   if (typeof values.keyId !== "string") return { ok: false, code: "MISSING_FIELD" };
+  const commercePaymentId = own(fields, "commercePaymentId");
+  if (commercePaymentId !== undefined && commercePaymentId !== null) {
+    if (
+      typeof commercePaymentId !== "string" ||
+      commercePaymentId.length < 8 ||
+      commercePaymentId.length > 160 ||
+      !fullMatch(/^[A-Za-z0-9_.:-]+$/, commercePaymentId)
+    ) {
+      return { ok: false, code: "MISSING_FIELD" };
+    }
+  }
   if (
     !finiteWhole(values.deliveredAt) ||
     !finiteWhole(values.checkedAt) ||
@@ -601,6 +615,20 @@ export function verifyDeliveryEvidence(
     }
     if (own(evidence, "termsHash") !== termsHash) {
       return makeResult("TERMS_MISMATCH", issuer, key.thumbprint);
+    }
+    const acceptedCommercePaymentId = own(acceptedRaw, "commercePaymentId");
+    if (acceptedCommercePaymentId !== undefined && acceptedCommercePaymentId !== null) {
+      if (
+        typeof acceptedCommercePaymentId !== "string" ||
+        acceptedCommercePaymentId.length < 8 ||
+        acceptedCommercePaymentId.length > 160 ||
+        !fullMatch(/^[A-Za-z0-9_.:-]+$/, acceptedCommercePaymentId)
+      ) {
+        return makeResult("MISSING_FIELD", issuer, key.thumbprint);
+      }
+      if (own(evidence, "commercePaymentId") !== acceptedCommercePaymentId) {
+        return makeResult("RECEIPT_MISMATCH", issuer, key.thumbprint);
+      }
     }
 
     const issuerHost = hostOfUrl(own(evidence, "issuer"));

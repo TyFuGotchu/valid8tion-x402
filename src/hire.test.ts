@@ -315,7 +315,7 @@ describe("Hired trade permit guard", () => {
     const { client, calls } = fakePermitClient(permit);
     const sign = vi.fn(async (context: SignContext & { transactions?: Array<Record<string, unknown>> }) => {
       expect(context.transactions?.[0]?.dataSuffix).toBe(HIRE_BUILDER_CODE_DATA_SUFFIX);
-      expect(String(context.transactions?.[0]?.data)).toMatch(/bc_32m3uifx|62635f33326d3375696678/);
+      expect(context.transactions?.[0]?.data).toBe("0x12345678");
       return { txHash: "0x" + "5".repeat(64) };
     });
     const result = await withHiredTradePermit(sign, {
@@ -335,7 +335,8 @@ describe("Hired trade permit guard", () => {
     expect(result.signed).toBe(true);
     expect(result.permit?.permitId).toBe(permit.permitId);
     expect(sign).toHaveBeenCalledTimes(1);
-    expect(result.transactions[0].data).toBe("0x12345678" + HIRE_BUILDER_CODE_DATA_SUFFIX.slice(2));
+    expect(result.transactions[0].data).toBe("0x12345678");
+    expect(result.transactions[0].dataSuffix).toBe(HIRE_BUILDER_CODE_DATA_SUFFIX);
     await new Promise((resolve) => setTimeout(resolve, 5));
     expect(calls.some((call) => call.url.includes("/execution"))).toBe(true);
   });

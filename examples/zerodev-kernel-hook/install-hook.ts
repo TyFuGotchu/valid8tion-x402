@@ -41,7 +41,7 @@ import {
 } from "viem";
 import { base } from "viem/chains";
 import { privateKeyToAccount } from "viem/accounts";
-import { getBuilderCodeCapabilities } from "./lib/builderCode";
+import { appendBuilderCodeIdempotent } from "./lib/builderCode";
 
 const VALID8_API = "https://quicksilveralgo.com";
 const VALID8_SIGNERS_URL = `${VALID8_API}/.well-known/valid8-signers.json`;
@@ -404,8 +404,7 @@ async function main(): Promise<void> {
   });
   const registerCallData = await account.encodeCalls([{ to: hookAddress, value: 0n, data: registerData }]);
   const registerOpHash = await kernelClient.sendUserOperation({
-    callData: registerCallData,
-    capabilities: getBuilderCodeCapabilities(),
+    callData: appendBuilderCodeIdempotent(registerCallData),
   });
   const registerReceipt = await kernelClient.waitForUserOperationReceipt({ hash: registerOpHash });
   if (!registerReceipt.success) throw new Error("ClearancePass registration UserOp failed.");
@@ -419,8 +418,7 @@ async function main(): Promise<void> {
   });
   const transferCallData = await account.encodeCalls([{ to: BASE_USDC, value: 0n, data: transferData }]);
   const transferOpHash = await kernelClient.sendUserOperation({
-    callData: transferCallData,
-    capabilities: getBuilderCodeCapabilities(),
+    callData: appendBuilderCodeIdempotent(transferCallData),
   });
   const transferReceipt = await kernelClient.waitForUserOperationReceipt({ hash: transferOpHash });
   if (!transferReceipt.success) throw new Error("Guarded USDC transfer UserOp failed.");

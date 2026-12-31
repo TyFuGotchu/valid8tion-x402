@@ -674,6 +674,11 @@ function verifyReceiptFirstV2Core(
   ) {
     return makeResult("PAYMENT_NOT_TERMS", issuer, key.thumbprint);
   }
+  // Bind the accepted network to the supported Base networks (mainnet and Sepolia testnet).
+  // A receipt signed for one network cannot verify against accepted terms for another.
+  if (accepted.network !== "eip155:8453" && accepted.network !== "eip155:84532") {
+    return makeResult("PAYMENT_NOT_TERMS", issuer, key.thumbprint);
+  }
   if (r.verdict !== "approve") {
     return makeResult("NOT_APPROVED", issuer, key.thumbprint);
   }

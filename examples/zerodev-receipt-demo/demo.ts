@@ -34,7 +34,7 @@ import {
 } from "../../src/index.js";
 import {
   BASE_BUILDER_CODE,
-  getBuilderCodeCapabilities,
+  BASE_BUILDER_CODE_DATA_SUFFIX,
 } from "../zerodev-kernel-hook/lib/builderCode.js";
 
 export const DEMO_CHAIN_ID = 84532; // Base Sepolia
@@ -296,14 +296,13 @@ export async function evaluateSessionPolicy(
     return { allowed: false, result: preCheck.reason, receiptDigest, transactions: [] };
   }
 
-  const capabilities = getBuilderCodeCapabilities();
   const transactions = [
     {
       kind: "userOperation",
       purpose: "registerClearancePass",
       hook: HOOK_ADDRESS,
       builderCode: BASE_BUILDER_CODE,
-      dataSuffix: capabilities.dataSuffix.value,
+      dataSuffix: BASE_BUILDER_CODE_DATA_SUFFIX,
     },
     {
       kind: "userOperation",
@@ -312,7 +311,7 @@ export async function evaluateSessionPolicy(
       to: pass.target,
       amount: pass.maxAmount.toString(),
       builderCode: BASE_BUILDER_CODE,
-      dataSuffix: capabilities.dataSuffix.value,
+      dataSuffix: BASE_BUILDER_CODE_DATA_SUFFIX,
       digest: receiptDigest,
     },
   ];
