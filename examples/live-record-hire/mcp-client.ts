@@ -1,5 +1,5 @@
 /**
- * MCP client example for the Valid8 MCP endpoint (tools 1.4.0).
+ * MCP client example for the Valid8 MCP endpoint (tools 1.5.0).
  * Uses plain JSON-RPC over HTTP, so no MCP SDK dependency is needed.
  */
 const MCP_URL = "https://valid8tion.xyz/api/mcp";
@@ -17,7 +17,7 @@ async function rpc(method: string, params: Record<string, unknown>, id: number) 
 }
 
 export async function mcpClientExample(recordId: string) {
-  await rpc("initialize", { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "example", version: "0.11.0" } }, 1);
+  await rpc("initialize", { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "example", version: "0.11.1" } }, 1);
   const tools = await rpc("tools/list", {}, 2);
   console.log("tool count", tools.result?.tools?.length ?? 0);
 

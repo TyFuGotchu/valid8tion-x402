@@ -1,5 +1,7 @@
 # Changelog
 
+## 0.11.1: Docs update, MCP tool count now 36.
+
 ## 0.11.0
 
 - Builder Code (ERC-8021) corrections: `createViemPermitSigner`, `withHiredTradePermit` and Python `with_hired_trade_permit` pass raw `data` and `dataSuffix` only; `viem >= 2.45.0` appends the suffix once. `appendBuilderCode` / `append_builder_code` stay exported and idempotent for raw calldata and ERC-4337 `userOp.callData`. `peerDependencies.viem` is `>=2.45.0`. ERC-4337 examples append `bc_32m3uifx` to `userOp.callData` and no longer pass `capabilities` to `sendUserOperation`; `getBuilderCodeCapabilities()` is EIP-5792 `wallet_sendCalls` only.
