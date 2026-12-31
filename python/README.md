@@ -9,6 +9,27 @@ Pre-payment liveness circuit breaker and trust layer SDK for Base AI agents and 
 - Weekly live report: https://quicksilveralgo.com/valid8/reports/weekly
 - Package page (after PyPI publish): https://pypi.org/project/valid8tion-x402/
 
+## 0.10.0: Live Record and Hire
+
+Version 0.10.0 adds the Live Record and Hire helpers in `valid8tion_x402.live_record` and `valid8tion_x402.hire`, and exports them from the root package.
+
+- **Live Record.** `LiveRecordClient` covers the Live Record routes with typed methods, cursor iterators, `X-Valid8-Integrator`, bounded timeouts, bounded retries on idempotent GET routes, and the x402 paid path with a spend limit for paid routes. Offline helpers: `verify_record`, `verify_statement`, `verify_statement_chain`, `verify_permit`, `verify_execution`, `verify_ledger_root`, `recompute_metrics` and `evaluate_record`. Strict checks reject unknown schemas, wrong key ids, unknown or missing fields, non-canonical values, non-matching statement links and expired permits. `with_trade_permit` enforces in `enforce` mode and signs with a report in `shadow` mode. After broadcast it sends `txHash` from a background thread.
+- **Hire.** `HireAgentClient`, `get_hire_assignments`, `get_hire_limits`, `verify_hire_switch_event`, `build_hire_permission`, `build_hire_permissions`, `summarize_hire_permission`, `with_hired_trade_permit` and `hire_tier_for_holder`. The guard applies assignment limits, checks `HireSwitch.isActive` when a reader is supplied, requires minimum output, appends Builder Code `bc_32m3uifx` and reports the execution from a background thread. The tier helper uses token count or dollar ceiling, whichever needs fewer tokens. Holding changes Hire slots and review cadence and pays no return.
+- **Vectors.** The tests pin `test-fixtures/live-record/vectors.json` (SHA-256 `684aca7db33aee487002c34267c9855a523b0003b5e2dcaad0b91020b9655a8d`) and `test-fixtures/hire/vectors.json` (SHA-256 `3464ef42f930a2e6839a5b4bfa5f721a74470ef8819334bf45b453bfa9762f97`), including tampered fields, swapped schemas, replayed permits, mismatched intent, inactive agents, recipient mismatch, missing minimum output, clock skew and oversized input.
+
+Hire notice: Not financial advice. Agents can lose money. Past results do not predict future results.
+
+```python
+from valid8tion_x402 import (
+    LiveRecordClient,
+    build_hire_permissions,
+    summarize_hire_permission,
+    verify_permit,
+    verify_hire_switch_event,
+    with_trade_permit,
+)
+```
+
 ## 0.9.2: conformance at 137/137 and pre-signing window helper
 
 Version 0.9.2 follows the Mode 1 receipt-first suite at commit `1955161f0ea86e5605452d4e8fda727560ac2883` with 137/137 cases (`vectors.json` `0d1f5e9b…` 117, `buyer_list.json` `198a84c5…` 16, `policy_fetch.json` `48b65caf…` 4).

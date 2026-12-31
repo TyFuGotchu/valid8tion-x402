@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "valid8tion-x402"
-version = "0.9.2"
-description = "Pre-payment liveness circuit breaker and trust layer SDK for Base AI agents and x402 facilitators"
+version = "0.10.0"
+description = "Pre-payment liveness circuit breaker, trust layer, Valid8 Live Record and Hire SDK for Base AI agents and x402 facilitators"
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
 authors = [{ name = "Valid8" }]
-keywords = ["valid8", "x402", "base", "ai-agents", "erc-8004", "facilitator", "circuit-breaker"]
+keywords = ["valid8", "x402", "base", "ai-agents", "erc-8004", "facilitator", "circuit-breaker", "live-record", "hire"]
 classifiers = [
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.9",

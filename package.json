@@ -1,7 +1,7 @@
 {
   "name": "valid8tion-x402",
-  "version": "0.9.2",
-  "description": "Drop-in x402 pre-payment circuit breaker and co-signed Valid8tion delivery receipts for Base.",
+  "version": "0.10.0",
+  "description": "Drop-in x402 pre-payment circuit breaker, co-signed Valid8tion delivery receipts, Valid8 Live Record and Hire helpers for Base.",
   "homepage": "https://quicksilveralgo.com/valid8",
   "repository": {
     "type": "git",
@@ -17,7 +17,9 @@
     "base",
     "erc-8004",
     "ai-agents",
-    "circuit-breaker"
+    "circuit-breaker",
+    "live-record",
+    "hire"
   ],
   "license": "MIT",
   "type": "module",
@@ -145,6 +147,28 @@
         "default": "./dist/cjs/attribution.js"
       },
       "default": "./dist/attribution.js"
+    },
+    "./live-record": {
+      "import": {
+        "types": "./dist/live-record.d.ts",
+        "default": "./dist/live-record.js"
+      },
+      "require": {
+        "types": "./dist/cjs/live-record.d.ts",
+        "default": "./dist/cjs/live-record.js"
+      },
+      "default": "./dist/live-record.js"
+    },
+    "./hire": {
+      "import": {
+        "types": "./dist/hire.d.ts",
+        "default": "./dist/hire.js"
+      },
+      "require": {
+        "types": "./dist/cjs/hire.d.ts",
+        "default": "./dist/cjs/hire.js"
+      },
+      "default": "./dist/hire.js"
     }
   },
   "files": [

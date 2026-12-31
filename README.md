@@ -4,6 +4,39 @@
 
 Drop-in x402 pre-payment circuit breaker, Spend Guard, async Rail Risk telemetry, and co-signed Valid8tion delivery receipts across EVM and Solana networks.
 
+## 0.10.0: Live Record and Hire
+
+- **Live Record client.** `LiveRecordClient` in `valid8tion-x402/live-record` has typed methods for the Live Record routes: discovery, verification keys, challenges, records, statements, ledger, stock state, offhours tape, trade permits, execution submission and batch checks. Requests send `X-Valid8-Integrator` when configured, use a bounded timeout and a bounded retry count on idempotent GET routes. Cursor iterators cover records, statements and ledger pages. Paid routes reuse the existing x402 paid fetch path and spend limit option. Python exposes the same route names in `valid8tion_x402.live_record`.
+- **Offline verification.** `verifyRecord`, `verifyStatement`, `verifyStatementChain`, `verifyPermit`, `verifyExecution`, `verifyLedgerRoot` and `recomputeMetrics` run without network access. Strict checks reject unknown schemas, wrong key ids, unknown fields, missing fields, non-canonical values, mismatched `prevStatementHash` links and expired permits. `evaluateRecord(statement, requirements)` returns pass or fail with reasons from caller-supplied requirements and states no ranking opinion.
+- **Permit guard.** `withTradePermit(sign, options)` wraps one signing call. It checks `intentHash`, wallet, record id, expiry and `stateHash` when a state reader is given. In `enforce` mode it refuses on hold, unknown, verification failure or a network error. In `shadow` mode it signs, reports and continues. After broadcast it sends `txHash` to the execution route without blocking the caller. Generic async adapters and a viem adapter are included with no new required dependency.
+- **Hire helpers.** `HireAgentClient`, `getHireAssignments` and `getHireLimits` sign agent requests with the agent key headers. `withHiredTradePermit` requests a permit for the user account, applies assignment limits, checks `HireSwitch.isActive` when a reader is supplied, requires minimum output from a reference quote, appends Builder Code `bc_32m3uifx` data suffix and refuses on hold, unknown, inactive agent or verification failure in `enforce` mode. `verifyHireSwitchEvent` verifies signed switch events. `buildHirePermissions` and `summarizeHirePermission` return the smart-session permission objects and a plain-language summary. The tier helper reads a holder tier from token count or dollar ceiling, whichever needs fewer tokens, with no network call. Holding changes Hire slots and review cadence and pays no return.
+- **Vectors and parity.** `test-fixtures/live-record/vectors.json` is a byte-for-byte copy of the site vector file (SHA-256 `684aca7db33aee487002c34267c9855a523b0003b5e2dcaad0b91020b9655a8d`). `test-fixtures/hire/vectors.json` pins site-generated permission objects, summaries, HireSwitch events and tier cases (SHA-256 `3464ef42f930a2e6839a5b4bfa5f721a74470ef8819334bf45b453bfa9762f97`). TypeScript and Python tests cover the vectors, tampering, swapped schemas, replayed permits, mismatched intent, inactive agents, recipient mismatch, missing minimum output, clock skew and oversized input. The 137-case receipt-first suite is unchanged.
+- **Examples.** `examples/live-record-hire/` has an agent loop, a hired agent serving a user account, a wallet permission summary, the smart-account owner rule and an MCP client for tools 1.4.0.
+- **Python 0.10.0.** `valid8tion_x402.live_record` and `valid8tion_x402.hire` follow the TypeScript helpers, and the root package exports both modules. No new required dependency was added.
+
+Hire notice: Not financial advice. Agents can lose money. Past results do not predict future results.
+
+```ts
+// Live Record: request, verify, enforce, sign
+import { LiveRecordClient, verifyPermit, withTradePermit } from "valid8tion-x402/live-record";
+import { buildHirePermissions, summarizeHirePermission, withHiredTradePermit } from "valid8tion-x402/hire";
+
+const client = new LiveRecordClient({ integrator: "my-agent" });
+const outcome = await withTradePermit(sign, { client, request, keys, mode: "enforce" });
+const check = verifyPermit(previewPermit, keys);
+const built = buildHirePermissions({ account, agents, allowedTokens, maxTradeUsdCents, maxDailyUsdCents, validUntil });
+console.log(summarizeHirePermission(built.permissions[0].permission));
+```
+
+```python
+# Python 0.10.0
+from valid8tion_x402 import LiveRecordClient, verify_permit, with_trade_permit
+from valid8tion_x402 import build_hire_permissions, summarize_hire_permission, with_hired_trade_permit
+
+client = LiveRecordClient(integrator="my-agent")
+verdict = verify_permit(permit, keys)
+```
+
 ## 0.9.2: Mode 1 conformance at 137/137 and the pre-signing window helper
 
 - **Conformance.** Mode 1 receipt-first is pinned to suite commit `1955161f0ea86e5605452d4e8fda727560ac2883` at 137/137 cases (`vectors.json` `0d1f5e9b…` 117, `buyer_list.json` `198a84c5…` 16, `policy_fetch.json` `48b65caf…` 4), in ESM and CJS through the root and `./receipt-first-v2` exports and in Python. The six former `proposed.json` cases now sit inside the 117 cases, and `proposed.json` is removed. The gate stays at 54/54 (`c037a591…`).
@@ -90,7 +123,7 @@ attachPrecheckFacilitator(facilitator, {
 ```
 
 ```python
-# Python 0.9.2
+# Python 0.10.0
 from valid8tion_x402 import (
     create_delivery_evidence,
     create_precheck_gate,

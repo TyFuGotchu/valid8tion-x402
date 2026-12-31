@@ -1,0 +1,560 @@
+{
+  "schema": "valid8.hire.vectors.v1",
+  "source": "qas-main src/lib/valid8/hire/pure.ts, schemas.ts, monitor-service.ts and live-record/signing.ts",
+  "key": {
+    "testSeed": "8f1c0e5d5a5b4c3d2e1f00112233445566778899aabbccddeeff001122334455",
+    "keyId": "v8clr_f7071ad7e5713318",
+    "publicKeyBase64Url": "eGwtsFwSl1ms8DzGu9Pe7B3ZqRZunTDR8SdPllFKNvk",
+    "publicKeyHex": "786c2db05c129759acf03cc6bbd3deec1dd9a9166e9d30d1f1274f96514a36f9",
+    "note": "Deterministic test key for frozen vectors only."
+  },
+  "builderCode": "bc_32m3uifx",
+  "dataSuffix": "0x62635f33326d33756966780b0080218021802180218021802180218021",
+  "permission": {
+    "input": {
+      "account": "0xaaa0000000000000000000000000000000000001",
+      "agentKey": "0xbbb0000000000000000000000000000000000002",
+      "allowedTokens": [
+        "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+        "0x4200000000000000000000000000000000000006"
+      ],
+      "maxTradeUsdCents": 5000,
+      "maxDailyUsdCents": 15000,
+      "validUntil": 2000000000,
+      "maxSlippageBps": 150,
+      "hireSwitch": "0xddd0000000000000000000000000000000000004"
+    },
+    "expected": {
+      "schema": "valid8.hire-permission.v1",
+      "chainId": 8453,
+      "version": "erc7579-smart-sessions-v1",
+      "account": "0xaaa0000000000000000000000000000000000001",
+      "agent": "0xbbb0000000000000000000000000000000000002",
+      "hireSwitch": "0xddd0000000000000000000000000000000000004",
+      "activeCheck": "HireSwitch.isActive(account, agent)",
+      "calls": [
+        {
+          "target": "0x2626664c2603336e57b271c5c0b26f421741e481",
+          "functions": [
+            "exactInputSingle",
+            "exactInput"
+          ],
+          "recipientParam": "recipient=account"
+        }
+      ],
+      "allowedTokens": [
+        "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+        "0x4200000000000000000000000000000000000006"
+      ],
+      "recipient": "0xaaa0000000000000000000000000000000000001",
+      "maxTradeUsdCents": 5000,
+      "maxDailyUsdCents": 15000,
+      "maxSlippageBps": 150,
+      "minOutRule": "Every swap must set amountOutMinimum >= referenceOut * (1 - maxSlippageBps / 10000). Reference is the Chainlink feed or allowlisted pool quote for the pair; if no fresh reference is available, the trade is blocked.",
+      "validUntil": 2000000000,
+      "maxUsesPerDay": null,
+      "revoke": "User calls HireSwitch.setRoster(empty) or revokeAll() in one transaction.",
+      "builderCode": "bc_32m3uifx",
+      "dataSuffix": "0x62635f33326d33756966780b0080218021802180218021802180218021"
+    },
+    "summary": {
+      "agent": "0xbbb0000000000000000000000000000000000002",
+      "can": [
+        "Call allowlisted swap router functions.",
+        "Swap allowlisted tokens only.",
+        "Spend up to 5000 USDC cents per trade and 15000 USDC cents per day.",
+        "Send the bought tokens to your own smart account."
+      ],
+      "cannot": [
+        "Withdraw funds.",
+        "Approve tokens or call arbitrary contracts.",
+        "Change the recipient, roster, caps, or expiry.",
+        "Trade after Valid8 deactivates this agent or the permission expires."
+      ]
+    }
+  },
+  "permissions": {
+    "input": {
+      "account": "0xaaa0000000000000000000000000000000000001",
+      "agents": [
+        {
+          "agentKey": "0xbbb0000000000000000000000000000000000002",
+          "listingId": "lst_aaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "agentKey": "0xccc0000000000000000000000000000000000003",
+          "listingId": "lst_bbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+      ],
+      "allowedTokens": [
+        "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+        "0x4200000000000000000000000000000000000006"
+      ],
+      "maxTradeUsdCents": 5000,
+      "maxDailyUsdCents": 15000,
+      "validUntil": 2000000000,
+      "hireSwitch": "0xddd0000000000000000000000000000000000004"
+    },
+    "expected": {
+      "permissions": [
+        {
+          "agent": "0xbbb0000000000000000000000000000000000002",
+          "listingId": "lst_aaaaaaaaaaaaaaaaaaaaaaaa",
+          "permission": {
+            "schema": "valid8.hire-permission.v1",
+            "chainId": 8453,
+            "version": "erc7579-smart-sessions-v1",
+            "account": "0xaaa0000000000000000000000000000000000001",
+            "agent": "0xbbb0000000000000000000000000000000000002",
+            "hireSwitch": "0xddd0000000000000000000000000000000000004",
+            "activeCheck": "HireSwitch.isActive(account, agent)",
+            "calls": [
+              {
+                "target": "0x2626664c2603336e57b271c5c0b26f421741e481",
+                "functions": [
+                  "exactInputSingle",
+                  "exactInput"
+                ],
+                "recipientParam": "recipient=account"
+              }
+            ],
+            "allowedTokens": [
+              "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+              "0x4200000000000000000000000000000000000006"
+            ],
+            "recipient": "0xaaa0000000000000000000000000000000000001",
+            "maxTradeUsdCents": 5000,
+            "maxDailyUsdCents": 15000,
+            "maxSlippageBps": 100,
+            "minOutRule": "Every swap must set amountOutMinimum >= referenceOut * (1 - maxSlippageBps / 10000). Reference is the Chainlink feed or allowlisted pool quote for the pair; if no fresh reference is available, the trade is blocked.",
+            "validUntil": 2000000000,
+            "maxUsesPerDay": null,
+            "revoke": "User calls HireSwitch.setRoster(empty) or revokeAll() in one transaction.",
+            "builderCode": "bc_32m3uifx",
+            "dataSuffix": "0x62635f33326d33756966780b0080218021802180218021802180218021"
+          }
+        },
+        {
+          "agent": "0xccc0000000000000000000000000000000000003",
+          "listingId": "lst_bbbbbbbbbbbbbbbbbbbbbbbb",
+          "permission": {
+            "schema": "valid8.hire-permission.v1",
+            "chainId": 8453,
+            "version": "erc7579-smart-sessions-v1",
+            "account": "0xaaa0000000000000000000000000000000000001",
+            "agent": "0xccc0000000000000000000000000000000000003",
+            "hireSwitch": "0xddd0000000000000000000000000000000000004",
+            "activeCheck": "HireSwitch.isActive(account, agent)",
+            "calls": [
+              {
+                "target": "0x2626664c2603336e57b271c5c0b26f421741e481",
+                "functions": [
+                  "exactInputSingle",
+                  "exactInput"
+                ],
+                "recipientParam": "recipient=account"
+              }
+            ],
+            "allowedTokens": [
+              "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+              "0x4200000000000000000000000000000000000006"
+            ],
+            "recipient": "0xaaa0000000000000000000000000000000000001",
+            "maxTradeUsdCents": 5000,
+            "maxDailyUsdCents": 15000,
+            "maxSlippageBps": 100,
+            "minOutRule": "Every swap must set amountOutMinimum >= referenceOut * (1 - maxSlippageBps / 10000). Reference is the Chainlink feed or allowlisted pool quote for the pair; if no fresh reference is available, the trade is blocked.",
+            "validUntil": 2000000000,
+            "maxUsesPerDay": null,
+            "revoke": "User calls HireSwitch.setRoster(empty) or revokeAll() in one transaction.",
+            "builderCode": "bc_32m3uifx",
+            "dataSuffix": "0x62635f33326d33756966780b0080218021802180218021802180218021"
+          }
+        }
+      ],
+      "summary": [
+        {
+          "agent": "0xbbb0000000000000000000000000000000000002",
+          "can": [
+            "Call allowlisted swap router functions.",
+            "Swap allowlisted tokens only.",
+            "Spend up to 5000 USDC cents per trade and 15000 USDC cents per day.",
+            "Send the bought tokens to your own smart account."
+          ],
+          "cannot": [
+            "Withdraw funds.",
+            "Approve tokens or call arbitrary contracts.",
+            "Change the recipient, roster, caps, or expiry.",
+            "Trade after Valid8 deactivates this agent or the permission expires."
+          ],
+          "listingId": "lst_aaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "agent": "0xccc0000000000000000000000000000000000003",
+          "can": [
+            "Call allowlisted swap router functions.",
+            "Swap allowlisted tokens only.",
+            "Spend up to 5000 USDC cents per trade and 15000 USDC cents per day.",
+            "Send the bought tokens to your own smart account."
+          ],
+          "cannot": [
+            "Withdraw funds.",
+            "Approve tokens or call arbitrary contracts.",
+            "Change the recipient, roster, caps, or expiry.",
+            "Trade after Valid8 deactivates this agent or the permission expires."
+          ],
+          "listingId": "lst_bbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+      ],
+      "disclaimer": "Not financial advice. Agents can lose money. Past results do not predict future results. You stay in control of your wallet and can revoke at any time."
+    }
+  },
+  "switchEvents": {
+    "switched": {
+      "unsigned": {
+        "schema": "valid8.hire-switch.v1",
+        "hireId": "hire_aaaaaaaaaaaaaaaaaaaaaaaa",
+        "seq": 1,
+        "wallet": "0xeee0000000000000000000000000000000000005",
+        "fromListingId": "lst_aaaaaaaaaaaaaaaaaaaaaaaa",
+        "toListingId": "lst_bbbbbbbbbbbbbbbbbbbbbbbb",
+        "fromAgentKey": "0xbbb0000000000000000000000000000000000002",
+        "toAgentKey": "0xccc0000000000000000000000000000000000003",
+        "reasons": [
+          "PERMIT_MISMATCH",
+          "CAP_BREACH"
+        ],
+        "switchTxHash": "0xabababababababababababababababababababababababababababababababab",
+        "switchStatus": "sent",
+        "at": 1793606598
+      },
+      "expected": {
+        "schema": "valid8.hire-switch.v1",
+        "hireId": "hire_aaaaaaaaaaaaaaaaaaaaaaaa",
+        "seq": 1,
+        "wallet": "0xeee0000000000000000000000000000000000005",
+        "fromListingId": "lst_aaaaaaaaaaaaaaaaaaaaaaaa",
+        "toListingId": "lst_bbbbbbbbbbbbbbbbbbbbbbbb",
+        "fromAgentKey": "0xbbb0000000000000000000000000000000000002",
+        "toAgentKey": "0xccc0000000000000000000000000000000000003",
+        "reasons": [
+          "PERMIT_MISMATCH",
+          "CAP_BREACH"
+        ],
+        "switchTxHash": "0xabababababababababababababababababababababababababababababababab",
+        "switchStatus": "sent",
+        "at": 1793606598,
+        "keyId": "v8clr_f7071ad7e5713318",
+        "signature": "gTQBWcQbL3CgTjKw8L0KREWGq6DhAmurL-U0QZt58un9qIrAMSy7PFZd1aw5LSWAI7IvMmJdAdNmCAcKa92QCA"
+      }
+    },
+    "deactivated": {
+      "unsigned": {
+        "schema": "valid8.hire-switch.v1",
+        "hireId": "hire_aaaaaaaaaaaaaaaaaaaaaaaa",
+        "seq": 2,
+        "wallet": "0xeee0000000000000000000000000000000000005",
+        "fromListingId": "lst_bbbbbbbbbbbbbbbbbbbbbbbb",
+        "toListingId": null,
+        "fromAgentKey": "0xccc0000000000000000000000000000000000003",
+        "toAgentKey": null,
+        "reasons": [
+          "LOSS_LIMIT"
+        ],
+        "switchTxHash": null,
+        "switchStatus": "pending_operator_key",
+        "at": 1793606700
+      },
+      "expected": {
+        "schema": "valid8.hire-switch.v1",
+        "hireId": "hire_aaaaaaaaaaaaaaaaaaaaaaaa",
+        "seq": 2,
+        "wallet": "0xeee0000000000000000000000000000000000005",
+        "fromListingId": "lst_bbbbbbbbbbbbbbbbbbbbbbbb",
+        "toListingId": null,
+        "fromAgentKey": "0xccc0000000000000000000000000000000000003",
+        "toAgentKey": null,
+        "reasons": [
+          "LOSS_LIMIT"
+        ],
+        "switchTxHash": null,
+        "switchStatus": "pending_operator_key",
+        "at": 1793606700,
+        "keyId": "v8clr_f7071ad7e5713318",
+        "signature": "fIKfo5aikPvUF3yc3-XO_mRJvXNQxLGm8P6efzVS7k5wlQ9OPz5PwVj8_xxAzZt-eq7hqlRxHfeyoOQWquZfDQ"
+      }
+    },
+    "paymentPaused": {
+      "unsigned": {
+        "schema": "valid8.hire-switch.v1",
+        "hireId": "hire_aaaaaaaaaaaaaaaaaaaaaaaa",
+        "seq": 3,
+        "wallet": "0xeee0000000000000000000000000000000000005",
+        "fromListingId": null,
+        "toListingId": null,
+        "fromAgentKey": null,
+        "toAgentKey": null,
+        "reasons": [
+          "PAYMENT_GRACE_EXPIRED"
+        ],
+        "switchTxHash": null,
+        "switchStatus": "not_required",
+        "at": 1793610000
+      },
+      "expected": {
+        "schema": "valid8.hire-switch.v1",
+        "hireId": "hire_aaaaaaaaaaaaaaaaaaaaaaaa",
+        "seq": 3,
+        "wallet": "0xeee0000000000000000000000000000000000005",
+        "fromListingId": null,
+        "toListingId": null,
+        "fromAgentKey": null,
+        "toAgentKey": null,
+        "reasons": [
+          "PAYMENT_GRACE_EXPIRED"
+        ],
+        "switchTxHash": null,
+        "switchStatus": "not_required",
+        "at": 1793610000,
+        "keyId": "v8clr_f7071ad7e5713318",
+        "signature": "xg2-DlxgKopPsr9goe3bFnqZ0mA90GBEeQDJQPOv_pOdZMwEXV89nqhzOkUfuf6xQScv1zZdA3HnzcPtSz2aDg"
+      }
+    }
+  },
+  "tiers": {
+    "cases": [
+      {
+        "id": "free",
+        "input": {
+          "balanceRaw": "9999000000000000000000",
+          "priceUsdMicros": "0"
+        },
+        "expectedKey": "free",
+        "expected": {
+          "id": 0,
+          "key": "free",
+          "name": "Free",
+          "usdCents": 0,
+          "tokenCount": "0",
+          "slots": 1,
+          "cadenceSeconds": 3600,
+          "monthlyUsdcCents": 0,
+          "qualifiedBy": "free",
+          "heldUsdCents": 0,
+          "heldTokens": "0"
+        }
+      },
+      {
+        "id": "holder-token",
+        "input": {
+          "balanceRaw": "10000000000000000000000",
+          "priceUsdMicros": "0"
+        },
+        "expectedKey": "holder",
+        "expected": {
+          "id": 1,
+          "key": "holder",
+          "name": "Tier 1",
+          "usdCents": 2500,
+          "tokenCount": "10000",
+          "slots": 2,
+          "cadenceSeconds": 900,
+          "monthlyUsdcCents": 900,
+          "qualifiedBy": "token_count",
+          "heldUsdCents": 2500,
+          "heldTokens": "10000"
+        }
+      },
+      {
+        "id": "pro-token",
+        "input": {
+          "balanceRaw": "50000000000000000000000",
+          "priceUsdMicros": "0"
+        },
+        "expectedKey": "pro",
+        "expected": {
+          "id": 2,
+          "key": "pro",
+          "name": "Tier 2",
+          "usdCents": 10000,
+          "tokenCount": "50000",
+          "slots": 3,
+          "cadenceSeconds": 300,
+          "monthlyUsdcCents": 2900,
+          "qualifiedBy": "token_count",
+          "heldUsdCents": 10000,
+          "heldTokens": "50000"
+        }
+      },
+      {
+        "id": "scale-token",
+        "input": {
+          "balanceRaw": "250000000000000000000000",
+          "priceUsdMicros": "0"
+        },
+        "expectedKey": "scale",
+        "expected": {
+          "id": 3,
+          "key": "scale",
+          "name": "Tier 3",
+          "usdCents": 50000,
+          "tokenCount": "250000",
+          "slots": 5,
+          "cadenceSeconds": 60,
+          "monthlyUsdcCents": 7900,
+          "qualifiedBy": "token_count",
+          "heldUsdCents": 50000,
+          "heldTokens": "250000"
+        }
+      },
+      {
+        "id": "whale-token",
+        "input": {
+          "balanceRaw": "1000000000000000000000000",
+          "priceUsdMicros": "0"
+        },
+        "expectedKey": "whale",
+        "expected": {
+          "id": 4,
+          "key": "whale",
+          "name": "Tier 4",
+          "usdCents": 250000,
+          "tokenCount": "1000000",
+          "slots": 10,
+          "cadenceSeconds": 60,
+          "monthlyUsdcCents": 19900,
+          "qualifiedBy": "token_count",
+          "heldUsdCents": 250000,
+          "heldTokens": "1000000"
+        }
+      },
+      {
+        "id": "holder-usd",
+        "input": {
+          "balanceRaw": "6250000000000000000000",
+          "priceUsdMicros": "4000"
+        },
+        "expectedKey": "holder",
+        "expected": {
+          "id": 1,
+          "key": "holder",
+          "name": "Tier 1",
+          "usdCents": 2500,
+          "tokenCount": "10000",
+          "slots": 2,
+          "cadenceSeconds": 900,
+          "monthlyUsdcCents": 900,
+          "qualifiedBy": "usd_ceiling",
+          "heldUsdCents": 2500,
+          "heldTokens": "10000"
+        }
+      },
+      {
+        "id": "pro-usd",
+        "input": {
+          "balanceRaw": "25000000000000000000000",
+          "priceUsdMicros": "4000"
+        },
+        "expectedKey": "pro",
+        "expected": {
+          "id": 2,
+          "key": "pro",
+          "name": "Tier 2",
+          "usdCents": 10000,
+          "tokenCount": "50000",
+          "slots": 3,
+          "cadenceSeconds": 300,
+          "monthlyUsdcCents": 2900,
+          "qualifiedBy": "usd_ceiling",
+          "heldUsdCents": 10000,
+          "heldTokens": "50000"
+        }
+      },
+      {
+        "id": "scale-usd",
+        "input": {
+          "balanceRaw": "125000000000000000000000",
+          "priceUsdMicros": "4000"
+        },
+        "expectedKey": "scale",
+        "expected": {
+          "id": 3,
+          "key": "scale",
+          "name": "Tier 3",
+          "usdCents": 50000,
+          "tokenCount": "250000",
+          "slots": 5,
+          "cadenceSeconds": 60,
+          "monthlyUsdcCents": 7900,
+          "qualifiedBy": "usd_ceiling",
+          "heldUsdCents": 50000,
+          "heldTokens": "250000"
+        }
+      },
+      {
+        "id": "whale-usd",
+        "input": {
+          "balanceRaw": "625000000000000000000000",
+          "priceUsdMicros": "4000"
+        },
+        "expectedKey": "whale",
+        "expected": {
+          "id": 4,
+          "key": "whale",
+          "name": "Tier 4",
+          "usdCents": 250000,
+          "tokenCount": "1000000",
+          "slots": 10,
+          "cadenceSeconds": 60,
+          "monthlyUsdcCents": 19900,
+          "qualifiedBy": "usd_ceiling",
+          "heldUsdCents": 250000,
+          "heldTokens": "1000000"
+        }
+      },
+      {
+        "id": "token-wins",
+        "input": {
+          "balanceRaw": "10000000000000000000000",
+          "priceUsdMicros": "1000"
+        },
+        "expectedKey": "holder",
+        "expected": {
+          "id": 1,
+          "key": "holder",
+          "name": "Tier 1",
+          "usdCents": 2500,
+          "tokenCount": "10000",
+          "slots": 2,
+          "cadenceSeconds": 900,
+          "monthlyUsdcCents": 900,
+          "qualifiedBy": "token_count",
+          "heldUsdCents": 2500,
+          "heldTokens": "10000"
+        }
+      },
+      {
+        "id": "min-balance",
+        "input": {
+          "balanceRaw": "30000000000000000000000",
+          "minBalanceRaw": "5000000000000000000000",
+          "priceUsdMicros": "0"
+        },
+        "expectedKey": "free",
+        "expected": {
+          "id": 0,
+          "key": "free",
+          "name": "Free",
+          "usdCents": 0,
+          "tokenCount": "0",
+          "slots": 1,
+          "cadenceSeconds": 3600,
+          "monthlyUsdcCents": 0,
+          "qualifiedBy": "free",
+          "heldUsdCents": 0,
+          "heldTokens": "0"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,542 @@
+{
+  "schema": "valid8.live-record.vectors.v1",
+  "methodology": {
+    "version": "valid8-live-record-methodology-v1",
+    "hash": "9668163df3f6cb696cb8f9efee9c5c703a90b4b5f66876566356e7a7ca92ff33"
+  },
+  "calendar": {
+    "cases": [
+      {
+        "id": "open-regular-2026",
+        "iso": "2026-12-29T15:00:00Z",
+        "note": "Tuesday 10:00 EST",
+        "expected": "open"
+      },
+      {
+        "id": "open-before-dst-2026",
+        "iso": "2026-03-06T14:29:59Z",
+        "note": "Friday 09:29:59 EST",
+        "expected": "closed"
+      },
+      {
+        "id": "open-after-dst-2026",
+        "iso": "2026-03-09T13:30:00Z",
+        "note": "Monday 09:30 EDT after spring forward",
+        "expected": "open"
+      },
+      {
+        "id": "closed-before-open-dst-2026",
+        "iso": "2026-03-09T13:29:59Z",
+        "note": "Monday 09:29:59 EDT",
+        "expected": "closed"
+      },
+      {
+        "id": "closed-holiday-2026-12-25",
+        "iso": "2026-12-25T16:00:00Z",
+        "note": "Christmas Day",
+        "expected": "closed"
+      },
+      {
+        "id": "early-close-open-2026-11-27",
+        "iso": "2026-11-27T17:59:59Z",
+        "note": "Day after Thanksgiving 12:59:59 EST",
+        "expected": "open"
+      },
+      {
+        "id": "early-close-closed-2026-11-27",
+        "iso": "2026-11-27T18:00:00Z",
+        "note": "Day after Thanksgiving 13:00 EST",
+        "expected": "closed"
+      },
+      {
+        "id": "weekend-2026-12-26",
+        "iso": "2026-12-26T17:00:00Z",
+        "note": "Saturday",
+        "expected": "closed"
+      },
+      {
+        "id": "open-2027-01-04",
+        "iso": "2027-01-04T14:30:00Z",
+        "note": "Monday 09:30 EST 2027",
+        "expected": "open"
+      },
+      {
+        "id": "unknown-2028",
+        "iso": "2028-01-03T15:00:00Z",
+        "note": "Outside covered calendar",
+        "expected": "unknown"
+      }
+    ],
+    "nextOpenAfterChristmas2026": 1798468200
+  },
+  "chainlink": [
+    "3000000000",
+    "141270000",
+    "0"
+  ],
+  "poolPrices": [
+    {
+      "id": "stock-token0-8dec-usdc-token1-6dec",
+      "input": {
+        "sqrtPriceX96": "123456789012345678901234567890",
+        "token0Decimals": 8,
+        "token1Decimals": 6,
+        "token0IsUsdc": false,
+        "token1IsUsdc": true
+      },
+      "expected": "24281"
+    },
+    {
+      "id": "usdc-token0-6dec-stock-token1-8dec",
+      "input": {
+        "sqrtPriceX96": "79228162514264337593543950336",
+        "token0Decimals": 6,
+        "token1Decimals": 8,
+        "token0IsUsdc": true,
+        "token1IsUsdc": false
+      },
+      "expected": "10000"
+    }
+  ],
+  "multipliers": {
+    "topics": {
+      "updated": "0x2205df4534432b2f60654a3fdb48737ffdaf3e9edb1a498bd985bc026b15b055",
+      "cancelled": "0x883856335ba5f60c18b9817c4505d3c7d3f6223dcf39516b30c508c46a5e1cad",
+      "deprecated": "0x4dbe4840d7465bd162f67814cea0b519567a2e0e578bcde61e7f4ced361e5a3d"
+    },
+    "history": [
+      {
+        "oldMultiplier": "1000000000000000000",
+        "newMultiplier": "2000000000000000000",
+        "effectiveAtTimestamp": 1798761600,
+        "block": 100,
+        "logIndex": 1,
+        "txHash": "0x1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      {
+        "oldMultiplier": "1000000000000000000",
+        "newMultiplier": "1500000000000000000",
+        "effectiveAtTimestamp": 1798848000,
+        "block": 101,
+        "logIndex": 2,
+        "txHash": "0x2222222222222222222222222222222222222222222222222222222222222222"
+      }
+    ],
+    "atTimes": [
+      {
+        "time": 1798750000,
+        "multiplier": "1000000000000000000"
+      },
+      {
+        "time": 1798761600,
+        "multiplier": "2000000000000000000"
+      },
+      {
+        "time": 1798848000,
+        "multiplier": "1500000000000000000"
+      },
+      {
+        "time": 1798934400,
+        "multiplier": "1500000000000000000"
+      }
+    ]
+  },
+  "metrics": {
+    "rows": [
+      {
+        "kind": "deposit",
+        "txHash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "logIndex": 0,
+        "block": 100,
+        "time": 1000,
+        "sellToken": null,
+        "buyToken": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+        "sellAmountRaw": "1000000000",
+        "buyAmountRaw": "1000000000",
+        "valueUsdCents": 100000,
+        "portfolioValueUsdCents": 100000,
+        "feeUsdCents": 0,
+        "execCostBps": null,
+        "offhours": false,
+        "excluded": false,
+        "permitMatched": false
+      },
+      {
+        "kind": "fill",
+        "txHash": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "logIndex": 0,
+        "block": 100,
+        "time": 2000,
+        "sellToken": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+        "buyToken": "0x4200000000000000000000000000000000000006",
+        "sellAmountRaw": "1000000000",
+        "buyAmountRaw": "500000000000000000",
+        "valueUsdCents": 100000,
+        "portfolioValueUsdCents": 110000,
+        "feeUsdCents": 50,
+        "execCostBps": 25,
+        "offhours": false,
+        "excluded": false,
+        "permitMatched": true,
+        "permitId": "pmt_111111111111111111111111"
+      },
+      {
+        "kind": "deposit",
+        "txHash": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "logIndex": 0,
+        "block": 100,
+        "time": 3000,
+        "sellToken": null,
+        "buyToken": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+        "sellAmountRaw": "1000000000",
+        "buyAmountRaw": "500000000",
+        "valueUsdCents": 55000,
+        "portfolioValueUsdCents": 165000,
+        "feeUsdCents": 0,
+        "execCostBps": null,
+        "offhours": false,
+        "excluded": false,
+        "permitMatched": false
+      },
+      {
+        "kind": "fill",
+        "txHash": "0xdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "logIndex": 0,
+        "block": 100,
+        "time": 4000,
+        "sellToken": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+        "buyToken": "0x4200000000000000000000000000000000000006",
+        "sellAmountRaw": "1000000000",
+        "buyAmountRaw": "500000000000000000",
+        "valueUsdCents": 100000,
+        "portfolioValueUsdCents": 148500,
+        "feeUsdCents": 50,
+        "execCostBps": 40,
+        "offhours": false,
+        "excluded": false,
+        "permitMatched": true
+      },
+      {
+        "kind": "withdrawal",
+        "txHash": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "logIndex": 0,
+        "block": 100,
+        "time": 5000,
+        "sellToken": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+        "buyToken": null,
+        "sellAmountRaw": "55000000",
+        "buyAmountRaw": "500000000000000000",
+        "valueUsdCents": 55000,
+        "portfolioValueUsdCents": 93500,
+        "feeUsdCents": 0,
+        "execCostBps": null,
+        "offhours": false,
+        "excluded": false,
+        "permitMatched": false
+      },
+      {
+        "kind": "x402",
+        "txHash": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "logIndex": 0,
+        "block": 100,
+        "time": 6000,
+        "sellToken": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+        "buyToken": null,
+        "sellAmountRaw": "1000000",
+        "buyAmountRaw": "500000000000000000",
+        "valueUsdCents": 100,
+        "portfolioValueUsdCents": 93400,
+        "feeUsdCents": 1,
+        "execCostBps": null,
+        "offhours": false,
+        "excluded": false,
+        "permitMatched": false
+      },
+      {
+        "kind": "fill",
+        "txHash": "0x1111111111111111111111111111111111111111111111111111111111111119",
+        "logIndex": 0,
+        "block": 100,
+        "time": 7000,
+        "sellToken": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+        "buyToken": "0x4200000000000000000000000000000000000006",
+        "sellAmountRaw": "1000000000",
+        "buyAmountRaw": "500000000000000000",
+        "valueUsdCents": 100000,
+        "portfolioValueUsdCents": 93400,
+        "feeUsdCents": 50,
+        "execCostBps": 120,
+        "offhours": true,
+        "excluded": false,
+        "permitMatched": false
+      },
+      {
+        "kind": "fill",
+        "txHash": "0x2222222222222222222222222222222222222222222222222222222222222229",
+        "logIndex": 0,
+        "block": 100,
+        "time": 8000,
+        "sellToken": "0x00000000000000000000000000000000000000aa",
+        "buyToken": "0x00000000000000000000000000000000000000bb",
+        "sellAmountRaw": "1000000000",
+        "buyAmountRaw": "500000000000000000",
+        "valueUsdCents": 0,
+        "portfolioValueUsdCents": 93400,
+        "feeUsdCents": 10,
+        "execCostBps": null,
+        "offhours": false,
+        "excluded": true,
+        "permitMatched": false
+      }
+    ],
+    "ledgerRoot": "fb5b7b7ee7cc316d9779ea1ee8b75490a1550ddd07b65fba932476b0f3aaa39d",
+    "expected": {
+      "fills": 3,
+      "volumeUsdCents": 300000,
+      "netPnlUsdCents": -6600,
+      "returnBps": -111,
+      "maxDrawdownBps": 1010,
+      "benchmarkReturnBps": 1000,
+      "feesUsdCents": 150,
+      "x402SpendUsdCents": 100,
+      "medianExecCostBps": 40,
+      "offhoursFills": 1,
+      "offhoursMedianCostBps": 120,
+      "permitsIssued": 3,
+      "permitsMatched": 2,
+      "permitsMismatched": 0,
+      "fillsWithoutPermit": 1,
+      "coverageBps": 7500,
+      "excludedFills": 1
+    },
+    "twr": {
+      "returnBps": -111,
+      "maxDrawdownBps": 1010
+    },
+    "benchmarkHoldingWeth": {
+      "startMicros": "3000000000",
+      "endMicros": "3300000000",
+      "expectedBps": 1000
+    }
+  },
+  "statement": {
+    "unsigned": {
+      "schema": "valid8.live-statement.v1",
+      "recordId": "rec_aaaaaaaaaaaaaaaaaaaaaaaa",
+      "seq": 1,
+      "prevStatementHash": null,
+      "fromBlock": 76000000,
+      "toBlock": 76124633,
+      "asOf": 1793606598,
+      "methodologyHash": "9668163df3f6cb696cb8f9efee9c5c703a90b4b5f66876566356e7a7ca92ff33",
+      "ledgerRoot": "fb5b7b7ee7cc316d9779ea1ee8b75490a1550ddd07b65fba932476b0f3aaa39d",
+      "metrics": {
+        "fills": 3,
+        "volumeUsdCents": 300000,
+        "netPnlUsdCents": -6600,
+        "returnBps": -111,
+        "maxDrawdownBps": 1010,
+        "benchmarkReturnBps": 1000,
+        "feesUsdCents": 150,
+        "x402SpendUsdCents": 100,
+        "medianExecCostBps": 40,
+        "offhoursFills": 1,
+        "offhoursMedianCostBps": 120,
+        "permitsIssued": 3,
+        "permitsMatched": 2,
+        "permitsMismatched": 0,
+        "fillsWithoutPermit": 1,
+        "coverageBps": 7500,
+        "excludedFills": 1
+      },
+      "status": "final",
+      "keyId": "v8clr_f7071ad7e5713318"
+    },
+    "signature": "nF1Krhu2Iv2t0IL7uUVnrV7bOj85fFcG8PDL78fLm6GTUSIJC_wGC8Gy-yys5rgo7utWdMVGI_I5a6-nIMh6CQ",
+    "keyId": "v8clr_f7071ad7e5713318",
+    "statementHash": "c9727070c1a5be93835d99b4ed1d426a56b2257f743f4f6789de74ce9864c1fb",
+    "verify": {
+      "valid": true,
+      "reasons": [],
+      "schema": "valid8.live-statement.v1",
+      "keyId": "v8clr_f7071ad7e5713318"
+    }
+  },
+  "permit": {
+    "allow": {
+      "decision": "hold",
+      "reasons": [
+        "GAP_EXCEEDED"
+      ],
+      "stateHash": "16d751b376f20be545c0ec257f1152321b07de61d8e3ad84419d133aee647517",
+      "stateBlock": 76124633,
+      "intentHash": "0a7b0c1fcd38eff04f71161740a63491dadd9b3664a4e1ad71fa7c3d5f40213c",
+      "policyHash": "035e384bcd79e0899b747188dd5c3a96c28b3d9f2789a559e1196f33ace5eeff",
+      "resolvedPolicy": {
+        "allowedTokens": null,
+        "allowedSpenders": [
+          "0x51c72848c68a965f66fa7a88855f9f7784502a7f"
+        ],
+        "maxTradeUsdCents": 2000000,
+        "maxDailyUsdCents": null,
+        "maxGapBps": 500,
+        "maxOffhoursGapBps": null,
+        "maxFeedAgeSec": 900,
+        "holdOnPendingCorporateAction": true,
+        "holdOnMissingFeed": true
+      },
+      "notionalUsdCents": 841300
+    },
+    "gapHold": {
+      "decision": "hold",
+      "reasons": [
+        "GAP_EXCEEDED"
+      ],
+      "stateHash": "16d751b376f20be545c0ec257f1152321b07de61d8e3ad84419d133aee647517",
+      "stateBlock": 76124633,
+      "intentHash": "0a7b0c1fcd38eff04f71161740a63491dadd9b3664a4e1ad71fa7c3d5f40213c",
+      "policyHash": "035e384bcd79e0899b747188dd5c3a96c28b3d9f2789a559e1196f33ace5eeff",
+      "resolvedPolicy": {
+        "allowedTokens": null,
+        "allowedSpenders": [
+          "0x51c72848c68a965f66fa7a88855f9f7784502a7f"
+        ],
+        "maxTradeUsdCents": 2000000,
+        "maxDailyUsdCents": null,
+        "maxGapBps": 500,
+        "maxOffhoursGapBps": null,
+        "maxFeedAgeSec": 900,
+        "holdOnPendingCorporateAction": true,
+        "holdOnMissingFeed": true
+      },
+      "notionalUsdCents": 841300
+    },
+    "missingFeedUnknown": {
+      "decision": "unknown",
+      "reasons": [
+        "FEED_MISSING",
+        "DATA_UNAVAILABLE"
+      ],
+      "stateHash": "16d751b376f20be545c0ec257f1152321b07de61d8e3ad84419d133aee647517",
+      "stateBlock": 76124633,
+      "intentHash": "0a7b0c1fcd38eff04f71161740a63491dadd9b3664a4e1ad71fa7c3d5f40213c",
+      "policyHash": "035e384bcd79e0899b747188dd5c3a96c28b3d9f2789a559e1196f33ace5eeff",
+      "resolvedPolicy": {
+        "allowedTokens": null,
+        "allowedSpenders": [
+          "0x51c72848c68a965f66fa7a88855f9f7784502a7f"
+        ],
+        "maxTradeUsdCents": 2000000,
+        "maxDailyUsdCents": null,
+        "maxGapBps": 500,
+        "maxOffhoursGapBps": null,
+        "maxFeedAgeSec": 900,
+        "holdOnPendingCorporateAction": true,
+        "holdOnMissingFeed": true
+      },
+      "notionalUsdCents": null
+    },
+    "oraclePausedHold": {
+      "decision": "hold",
+      "reasons": [
+        "ORACLE_PAUSED",
+        "GAP_EXCEEDED"
+      ],
+      "stateHash": "4d95c4f5e37fcde2f08dd32ff0046a958c33cfa300e505ca897afeeb37fc58b3",
+      "stateBlock": 76124633,
+      "intentHash": "0a7b0c1fcd38eff04f71161740a63491dadd9b3664a4e1ad71fa7c3d5f40213c",
+      "policyHash": "035e384bcd79e0899b747188dd5c3a96c28b3d9f2789a559e1196f33ace5eeff",
+      "resolvedPolicy": {
+        "allowedTokens": null,
+        "allowedSpenders": [
+          "0x51c72848c68a965f66fa7a88855f9f7784502a7f"
+        ],
+        "maxTradeUsdCents": 2000000,
+        "maxDailyUsdCents": null,
+        "maxGapBps": 500,
+        "maxOffhoursGapBps": null,
+        "maxFeedAgeSec": 900,
+        "holdOnPendingCorporateAction": true,
+        "holdOnMissingFeed": true
+      },
+      "notionalUsdCents": 841300
+    },
+    "unknownPolicyUnknown": {
+      "decision": "hold",
+      "reasons": [
+        "POLICY_UNKNOWN",
+        "GAP_EXCEEDED"
+      ],
+      "stateHash": "16d751b376f20be545c0ec257f1152321b07de61d8e3ad84419d133aee647517",
+      "stateBlock": 76124633,
+      "intentHash": "0a7b0c1fcd38eff04f71161740a63491dadd9b3664a4e1ad71fa7c3d5f40213c",
+      "policyHash": "035e384bcd79e0899b747188dd5c3a96c28b3d9f2789a559e1196f33ace5eeff",
+      "resolvedPolicy": {
+        "allowedTokens": null,
+        "allowedSpenders": [
+          "0x51c72848c68a965f66fa7a88855f9f7784502a7f"
+        ],
+        "maxTradeUsdCents": 2000000,
+        "maxDailyUsdCents": null,
+        "maxGapBps": 500,
+        "maxOffhoursGapBps": null,
+        "maxFeedAgeSec": 900,
+        "holdOnPendingCorporateAction": true,
+        "holdOnMissingFeed": true
+      },
+      "notionalUsdCents": 841300
+    },
+    "stateHash": "16d751b376f20be545c0ec257f1152321b07de61d8e3ad84419d133aee647517",
+    "notionalUsdCents": 841300
+  },
+  "execution": {
+    "matched": {
+      "result": "matched",
+      "reasons": []
+    },
+    "amountMismatch": {
+      "result": "mismatched",
+      "reasons": [
+        "AMOUNT_MISMATCH"
+      ]
+    },
+    "expired": {
+      "result": "late",
+      "reasons": [
+        "EXPIRED"
+      ]
+    },
+    "stateChanged": {
+      "result": "mismatched",
+      "reasons": [
+        "STATE_CHANGED"
+      ]
+    },
+    "recipientMismatch": {
+      "result": "mismatched",
+      "reasons": [
+        "RECIPIENT_MISMATCH"
+      ]
+    }
+  },
+  "nvdaSwapFixture": {
+    "txHash": "0xd5d8ac627062da6dd85db1af021aa53fa6972697dae37e592116a03496e8dfa0",
+    "block": 76124633,
+    "blockTime": 1793606598,
+    "pool": "0xf668e21993f0acd7ab00bb1cfbaed0df28a3c8ec",
+    "token": "0xb20000000000000000000078ee7ce2fe4908108c",
+    "wallet": "0x0d96c15ad1333697b7d66b3ab681df310c509800",
+    "router": "0x51c72848c68a965f66fa7a88855f9f7784502a7f",
+    "usdcOutRaw": "8413000000",
+    "nvdaInRaw": "5800000000",
+    "gasUsed": "512538",
+    "effectiveGasPriceWei": "125408190",
+    "l1FeeWei": "960401598",
+    "feedPriceMicros": "141270000",
+    "promptPoolPriceMicros": "144440000",
+    "gapBps": 224,
+    "execCostBpsAtPromptPool": 224,
+    "tokenDecimals": 8,
+    "usdcDecimals": 6
+  }
+}
