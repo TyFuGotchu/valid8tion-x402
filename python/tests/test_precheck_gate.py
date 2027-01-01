@@ -67,11 +67,11 @@ class PrecheckGateTests(unittest.TestCase):
                 self.assertEqual(hook_result["reason"], case["expect"], case["name"])
             self.assertIn(decision["code"], PRECHECK_GATE_REASONS + RECEIPT_FIRST_V2_RESULT_CODES)
 
-    def test_137_suite_cases_through_gate(self):
+    def test_139_suite_cases_through_gate(self):
         cases = []
         for name in ("vectors.json", "buyer_list.json", "policy_fetch.json"):
             cases.extend(json.loads((FIXTURES / "receipt-first" / name).read_text(encoding="utf-8"))["cases"])
-        self.assertEqual(len(cases), 137)
+        self.assertEqual(len(cases), 139)
         gate_expectations = {
             "settled_at_minus_infinite": "BOUND",
             "list_is_a_string": "GATE_ERROR",

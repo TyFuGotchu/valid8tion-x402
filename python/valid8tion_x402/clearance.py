@@ -284,6 +284,14 @@ def issue_clearance_receipt(request: Any, base_url: str = DEFAULT_BASE_URL, time
     return {"ok": True, "status": response["status"], "receipt": receipt, "body": body}
 
 
+def _clearance_network_label(network: Any) -> Optional[Dict[str, Any]]:
+    if network == CLEARANCE_NETWORK:
+        return {"networkLabel": "Base", "testnet": False}
+    if network == CLEARANCE_TESTNET_NETWORK:
+        return {"networkLabel": "Base Sepolia", "testnet": True}
+    return None
+
+
 def list_clearance_receipts_by_wallet(
     address: Any,
     role: str = "payer",
@@ -351,8 +359,38 @@ def list_clearance_receipts_by_wallet(
     keys = list(public_keys or [])
     items: List[Dict[str, Any]] = []
     for raw_item in body.get("items") if isinstance(body.get("items"), list) else []:
-        item = dict(raw_item) if isinstance(raw_item, dict) else {}
+        if not isinstance(raw_item, dict):
+            continue
+        item = dict(raw_item)
         receipt = item.get("receipt")
+        payment = receipt.get("payment") if isinstance(receipt, dict) else None
+        payment_network = payment.get("network") if isinstance(payment, dict) else None
+        # A label can never override the signed payment.network.
+        derived = _clearance_network_label(payment_network)
+        if derived:
+            server_label = item.get("networkLabel")
+            server_testnet = item.get("testnet")
+            label_disagrees = server_label is not None and (
+                not isinstance(server_label, str) or server_label != derived["networkLabel"]
+            )
+            testnet_disagrees = server_testnet is not None and (
+                not isinstance(server_testnet, bool) or server_testnet != derived["testnet"]
+            )
+            item["networkLabel"] = derived["networkLabel"]
+            item["testnet"] = derived["testnet"]
+            if label_disagrees or testnet_disagrees:
+                item["networkLabelMismatch"] = True
+            else:
+                item.pop("networkLabelMismatch", None)
+        else:
+            if not isinstance(item.get("networkLabel"), str):
+                item.pop("networkLabel", None)
+            if not isinstance(item.get("testnet"), bool):
+                item.pop("testnet", None)
+            item.pop("networkLabelMismatch", None)
+        # Guard in case the server ignores the network query parameter.
+        if network and payment_network != network:
+            continue
         item["offlineVerification"] = (
             verify_clearance_receipt(receipt, keys) if verify_offline and isinstance(receipt, dict) and keys else None
         )

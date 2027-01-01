@@ -467,6 +467,14 @@ export async function issueClearanceReceipt(
  * Receipts by wallet (free lookup)
  * ------------------------------------------------------------------ */
 
+export type ClearanceNetworkLabel = "Base" | "Base Sepolia";
+
+function deriveClearanceNetworkLabel(network: unknown): { networkLabel: ClearanceNetworkLabel; testnet: boolean } | null {
+  if (network === CLEARANCE_NETWORK) return { networkLabel: "Base", testnet: false };
+  if (network === CLEARANCE_TESTNET_NETWORK) return { networkLabel: "Base Sepolia", testnet: true };
+  return null;
+}
+
 export interface ClearanceByWalletItem {
   receiptId: string;
   issuedAt: string;
@@ -482,6 +490,12 @@ export interface ClearanceByWalletItem {
   receiptHash: string;
   receiptDigest: string;
   receipt: ClearanceReceipt;
+  /** Unsigned response label derived from the signed payment.network. */
+  networkLabel?: ClearanceNetworkLabel;
+  /** True when payment.network is eip155:84532. */
+  testnet?: boolean;
+  /** Present when a server label disagreed with the signed payment.network; the signed value was kept. */
+  networkLabelMismatch?: boolean;
   offlineVerification?: { valid: boolean; reason: string | null; keyId: string | null } | null;
 }
 
@@ -550,13 +564,50 @@ export async function listClearanceReceiptsByWallet(
     }
     const rawItems = Array.isArray(body.items) ? body.items : [];
     const keys = options.publicKeys ?? [];
-    const items: ClearanceByWalletItem[] = rawItems.map((raw) => {
-      const item = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
-      const receipt = item.receipt as ClearanceReceipt;
+    const items: ClearanceByWalletItem[] = [];
+    for (const raw of rawItems) {
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
+      const item = raw as Record<string, unknown>;
+      const receiptRaw = item.receipt;
+      const receipt =
+        receiptRaw && typeof receiptRaw === "object" && !Array.isArray(receiptRaw)
+          ? (receiptRaw as ClearanceReceipt)
+          : undefined;
+      const paymentRaw = receipt?.payment as unknown;
+      const paymentNetwork =
+        paymentRaw && typeof paymentRaw === "object" && !Array.isArray(paymentRaw)
+          ? (paymentRaw as Record<string, unknown>).network
+          : undefined;
+      // A label can never override the signed payment.network.
+      const derived = deriveClearanceNetworkLabel(paymentNetwork);
+      const out: Record<string, unknown> = { ...item };
+      if (derived) {
+        const serverLabel = item.networkLabel;
+        const serverTestnet = item.testnet;
+        const labelDisagrees =
+          serverLabel !== undefined &&
+          serverLabel !== null &&
+          (typeof serverLabel !== "string" || serverLabel !== derived.networkLabel);
+        const testnetDisagrees =
+          serverTestnet !== undefined &&
+          serverTestnet !== null &&
+          (typeof serverTestnet !== "boolean" || serverTestnet !== derived.testnet);
+        out.networkLabel = derived.networkLabel;
+        out.testnet = derived.testnet;
+        if (labelDisagrees || testnetDisagrees) out.networkLabelMismatch = true;
+        else delete out.networkLabelMismatch;
+      } else {
+        if (typeof item.networkLabel !== "string") delete out.networkLabel;
+        if (typeof item.testnet !== "boolean") delete out.testnet;
+        delete out.networkLabelMismatch;
+      }
+      // Guard in case the server ignores the network query parameter.
+      if (options.network && paymentNetwork !== options.network) continue;
       const offlineVerification =
         options.verifyOffline && receipt && keys.length > 0 ? verifyClearanceReceipt(receipt, keys) : null;
-      return { ...(item as unknown as ClearanceByWalletItem), offlineVerification };
-    });
+      out.offlineVerification = offlineVerification;
+      items.push(out as unknown as ClearanceByWalletItem);
+    }
     return {
       ok: true,
       status: response.status,
