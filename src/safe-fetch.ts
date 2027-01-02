@@ -18,6 +18,14 @@ const BLOCKED_NAMES = new Set([
   "instance-data",
 ]);
 
+// Built-in first-party API hosts. Proxy and VPN tools can map these names to a
+// private fake-IP range, so the resolved-address step is skipped for them only.
+const FIRST_PARTY_HOSTS = new Set(["valid8tion.xyz", "quicksilveralgo.com"]);
+
+export function isFirstPartyHost(hostname: string): boolean {
+  return FIRST_PARTY_HOSTS.has(stripHost(hostname));
+}
+
 export class SafeUrlError extends Error {
   readonly code: string;
 
@@ -218,7 +226,9 @@ export async function safeFetch(
   resolveDns = false
 ): Promise<Response> {
   const url = assertPublicHttpsUrl(requestUrl(input));
-  if (resolveDns || fetchImpl === globalThis.fetch) await assertResolvedPublic(url);
+  if ((resolveDns || fetchImpl === globalThis.fetch) && !isFirstPartyHost(url.hostname)) {
+    await assertResolvedPublic(url);
+  }
   const ms = boundedTimeout(timeoutMs, VALID8_API_TIMEOUT_MS);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ms);

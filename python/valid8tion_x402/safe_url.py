@@ -24,6 +24,14 @@ _BLOCKED_NAMES = frozenset(
     }
 )
 
+# Built-in first-party API hosts. Proxy and VPN tools can map these names to a
+# private fake-IP range, so the resolved-address step is skipped for them only.
+FIRST_PARTY_HOSTS = frozenset({"valid8tion.xyz", "quicksilveralgo.com"})
+
+
+def is_first_party_host(host: str) -> bool:
+    return (host or "").strip().lower().rstrip(".") in FIRST_PARTY_HOSTS
+
 
 class SafeUrlError(ValueError):
     def __init__(self, code: str) -> None:

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.11.3
+
+- Issue calls to Valid8's own hosts now work behind proxy DNS, and errors report their real cause. The outbound fetch helper skips the resolved-address step for the built-in hosts `valid8tion.xyz` and `quicksilveralgo.com` while keeping HTTPS, hostname and no-redirect checks; caller-supplied base URLs keep the resolved-address check. Python `Valid8Client` applies the same rule. `issueClearanceReceipt` and `issue_clearance_receipt` return the `SafeUrlError` code (`url_address_not_allowed`, `dns_failed`, `dns_timeout`, `dns_empty`, `dns_unavailable`), `issuance_timeout` on abort or timeout, and `issuance_unreachable` for real network failures, with an optional `detail` string. Added tests for proxy fake-IP DNS, custom base URLs, timeouts and redirects.
+- Moved the Mode 1 conformance pin to `babyblueviper1/invinoveritas` commit `b9becd1302668d1290c3d54a477c37770fbd71a8` (`examples/payment-receipt/receipt-first`) at 142/142 cases: 122 `vectors.json` SHA-256 `16bf776a103c609178c92b698939ba267599ac1fb99ff1bb85f29698c53ef7a7`; 16 `buyer_list.json` SHA-256 `198a84c57a786e755837ee365e8b31e58e6b5ea294cd0dc1063e01ecedb40c79`; 4 `policy_fetch.json` SHA-256 `48b65caf5572137b7f1fe7314616bc157775c69269659217cc9c2205c8d2bc45`. The three added cases are `payer_is_not_an_address`, `sides_are_numbers` and `standing_checks_is_a_string`; all expect `BOUND`. TypeScript, Python and the precheck gate return `BOUND` with no new result code. Vendored `vectors.json` byte for byte and pinned its hash in a test.
+- Added the tagline "Where agents trust each other to collaborate." with the three pillars (clearance receipts, Live Records and Valid8 Hire on Base) to the package descriptions and both README tops.
+- Updated docs and the MCP example to 39 tools for `xyz.valid8tion/trust-layer`, and added `valid8_trust_check` (inputs `agentA`, `agentB`; returns a signed summary with schema `valid8.trust-check.v1`) to the tool list and the example.
+- Added optional unsigned verify-response types: `ClearanceSettlementLink` (`status: "settled" | "unsettled"`, `txHash`, `blockNumber`, `settledAt`, `method: "eip3009_nonce"`) and `settlementNote`, with Python `ClearanceSettlementLink` and `ClearanceVerifySettlement`. Excluded from the receipt hash and signature check.
+- Added a README worked example linking the Valid8 clearance chained into AER-1 receipts walkthrough and the AER-1 hub page.
+- Versions bumped to 0.11.3. No new required dependency was added.
+
 ## 0.11.2
 
 - Added `.github/FUNDING.yml` with `github: [TyFuGotchu]` and a Telegram community link (https://t.me/valid8base) in the README.

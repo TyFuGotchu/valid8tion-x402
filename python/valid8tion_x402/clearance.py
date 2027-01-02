@@ -8,13 +8,15 @@ import base64
 import hashlib
 import json
 import re
+import socket
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from typing import Any, Dict, Iterable, List, Optional, Sequence
+from typing import Any, Dict, Iterable, List, Optional, Sequence, TypedDict
 
 from .receipt_first import canonicalize_jcs
+from .safe_url import SafeUrlError
 
 try:  # pragma: no cover - dependency
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
@@ -122,8 +124,30 @@ def _load_key(entry: Any) -> Any:
         return None
 
 
+# Unsigned settlement fields that may appear on a clearance verify response.
+# They are excluded from the signed payload and the receipt hash.
+_UNSIGNED_SETTLEMENT_FIELDS = ("settlementLink", "settlementNote")
+
+
+class ClearanceSettlementLink(TypedDict):
+    status: str
+    txHash: Optional[str]
+    blockNumber: Optional[int]
+    settledAt: Optional[str]
+    method: str
+
+
+class ClearanceVerifySettlement(TypedDict, total=False):
+    settlementLink: ClearanceSettlementLink
+    settlementNote: str
+
+
 def compute_clearance_receipt_hash(receipt: Dict[str, Any]) -> str:
-    unsigned = {k: v for k, v in receipt.items() if k not in ("signature", "receiptHash")}
+    unsigned = {
+        k: v
+        for k, v in receipt.items()
+        if k not in ("signature", "receiptHash", *_UNSIGNED_SETTLEMENT_FIELDS)
+    }
     return "0x" + hashlib.sha256(canonicalize_jcs(unsigned).encode("utf-8")).hexdigest()
 
 
@@ -146,7 +170,9 @@ def verify_clearance_receipt(receipt: Any, public_keys: Iterable[Any]) -> Dict[s
                 return {"valid": False, "reason": "receipt_hash_mismatch", "keyId": key_id}
         except Exception:
             return {"valid": False, "reason": "receipt_hash_mismatch", "keyId": key_id}
-    unsigned = {k: v for k, v in receipt.items() if k != "signature"}
+    unsigned = {
+        k: v for k, v in receipt.items() if k not in ("signature", *_UNSIGNED_SETTLEMENT_FIELDS)
+    }
     try:
         payload = canonicalize_jcs(unsigned).encode("utf-8")
         sig = base64.urlsafe_b64decode((signature["value"] + "=" * (-len(signature["value"]) % 4)).encode("ascii"))
@@ -273,7 +299,25 @@ def issue_clearance_receipt(request: Any, base_url: str = DEFAULT_BASE_URL, time
         return {"ok": False, "status": 0, "error": "timeout_malformed"}
     payload = dict(request)
     payload.setdefault("ttlSeconds", CLEARANCE_DEFAULT_TTL_SECONDS)
-    response = _post_json(f"{base_url.rstrip('/')}{CLEARANCE_ISSUE_ROUTES['issue']}", payload, timeout_ms, opener)
+    try:
+        response = _post_json(f"{base_url.rstrip('/')}{CLEARANCE_ISSUE_ROUTES['issue']}", payload, timeout_ms, opener)
+    except SafeUrlError as exc:
+        return {"ok": False, "status": 0, "error": exc.code, "detail": str(exc)}
+    except (TimeoutError, socket.timeout) as exc:
+        return {"ok": False, "status": 0, "error": "issuance_timeout", "detail": str(exc)}
+    except urllib.error.URLError as exc:
+        if isinstance(exc.reason, (TimeoutError, socket.timeout)):
+            return {"ok": False, "status": 0, "error": "issuance_timeout", "detail": str(exc)}
+        return {"ok": False, "status": 0, "error": "issuance_unreachable", "detail": str(exc)}
+    except OSError as exc:
+        if "timed out" in str(exc).lower():
+            return {"ok": False, "status": 0, "error": "issuance_timeout", "detail": str(exc)}
+        return {"ok": False, "status": 0, "error": "issuance_unreachable", "detail": str(exc)}
+    except Exception as exc:
+        detail = str(exc)
+        if "timed out" in detail.lower() or "timeout" in type(exc).__name__.lower():
+            return {"ok": False, "status": 0, "error": "issuance_timeout", "detail": detail}
+        return {"ok": False, "status": 0, "error": "issuance_unreachable", "detail": detail}
     body = response["body"]
     if response["status"] < 200 or response["status"] >= 300:
         error = body.get("error") if isinstance(body, dict) and isinstance(body.get("error"), str) else f"issuance_http_{response['status']}"

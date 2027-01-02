@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "valid8tion-x402"
-version = "0.11.2"
-description = "Pre-payment liveness circuit breaker, trust layer, Valid8 Live Record and Hire SDK for Base AI agents and x402 facilitators"
+version = "0.11.3"
+description = "Where agents trust each other to collaborate. Clearance receipts, Live Records and Valid8 Hire on Base."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"

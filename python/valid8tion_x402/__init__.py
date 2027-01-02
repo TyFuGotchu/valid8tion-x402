@@ -60,6 +60,8 @@ from .payto_dns import (
     parse_x402_payto_txt_record,
 )
 from .clearance import (
+    ClearanceSettlementLink,
+    ClearanceVerifySettlement,
     CLEARANCE_ALLOWED_TTL_SECONDS,
     CLEARANCE_BASE_SEPOLIA_USDC,
     CLEARANCE_BASE_USDC,
@@ -234,6 +236,8 @@ __all__ = [
     "build_receipt_anchor_proof",
     "check_clearance_receipt_binding",
     "check_clearing_compatibility",
+    "ClearanceSettlementLink",
+    "ClearanceVerifySettlement",
     "clearance_receipt_field_reasons",
     "compute_clearance_receipt_hash",
     "compute_receipt_anchor_leaf",
@@ -453,4 +457,4 @@ __all__ += [
     "with_hired_trade_permit",
 ]
 
-__version__ = "0.11.2"
+__version__ = "0.11.3"

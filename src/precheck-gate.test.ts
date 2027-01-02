@@ -130,17 +130,17 @@ async function expectBlocked(
 }
 
 describe("precheck gate Phase 2", () => {
-  it("A. conformance through the gate: all 139 suite cases, with exceptions listed explicitly", async () => {
+  it("A. conformance through the gate: all 142 suite cases, with exceptions listed explicitly", async () => {
     const vectors = loadCases("vectors.json");
     const buyerList = loadCases("buyer_list.json");
     const policyFetch = loadCases("policy_fetch.json");
     const all = [...vectors, ...buyerList, ...policyFetch];
-    expect(vectors).toHaveLength(119);
+    expect(vectors).toHaveLength(122);
     expect(buyerList).toHaveLength(16);
     expect(policyFetch).toHaveLength(4);
-    expect(all).toHaveLength(139);
+    expect(all).toHaveLength(142);
 
-    // The default gate clock has no allowance, so all 139 suite cases match the
+    // The default gate clock has no allowance, so all 142 suite cases match the
     // gate result through the default options. settled_before_check is OUTSIDE_RECEIPT_WINDOW.
     const expectedExceptions: Record<string, { suiteExpect: string; gateExpect: string; reason: string }> = {
       settled_at_is_a_word: { suiteExpect: "MISSING_FIELD", gateExpect: "GATE_ERROR", reason: "invalid clock" },

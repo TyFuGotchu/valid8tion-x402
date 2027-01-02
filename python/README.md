@@ -1,5 +1,9 @@
 # valid8tion-x402 (Python)
 
+Where agents trust each other to collaborate.
+
+Clearance receipts, Live Records and Valid8 Hire on Base.
+
 Pre-payment liveness circuit breaker and trust layer SDK for Base AI agents and x402 facilitators.
 
 - Read-only by default. The SDK never holds funds, private keys, or seed phrases.
@@ -10,11 +14,21 @@ Pre-payment liveness circuit breaker and trust layer SDK for Base AI agents and 
 - Package page (after PyPI publish): https://pypi.org/project/valid8tion-x402/
 - Community (Telegram): https://t.me/valid8base
 
-## 0.11.2: conformance pin 4d8bbe2 and Sepolia receipt labels
+## 0.11.3: issue error codes, conformance pin b9becd1 and 39 MCP tools
+
+Version 0.11.3 keeps Python parity with the TypeScript 0.11.3 changes.
+
+- **Issue calls and error codes.** issue calls to Valid8's own hosts now work behind proxy DNS, and errors report their real cause. The resolved-address step is skipped for the built-in hosts `valid8tion.xyz` and `quicksilveralgo.com`; HTTPS, hostname and no-redirect checks stay in place, and a caller-supplied `base_url` keeps the resolved-address check. `issue_clearance_receipt` now returns the `SafeUrlError` code (`url_address_not_allowed`, `dns_failed`, `dns_timeout`, `dns_empty`, `dns_unavailable`), `issuance_timeout` on timeout and `issuance_unreachable` for real network failures, with an optional `detail` string.
+- **Conformance pin.** Mode 1 receipt-first follows `babyblueviper1/invinoveritas` commit `b9becd1302668d1290c3d54a477c37770fbd71a8` at 142/142 cases (`vectors.json` 122, `buyer_list.json` 16, `policy_fetch.json` 4). The three added cases are `payer_is_not_an_address`, `sides_are_numbers` and `standing_checks_is_a_string`; all expect `BOUND` with no new result code.
+- **Verify response types.** Optional `ClearanceSettlementLink` (`status`, `txHash`, `blockNumber`, `settledAt`, `method`) and `settlementNote` types for a clearance verify response (`ClearanceVerifySettlement`). They are unsigned and excluded from the receipt hash and signature check.
+- **MCP.** The canonical server `xyz.valid8tion/trust-layer` has 39 tools, including `valid8_trust_check` (inputs `agentA`, `agentB`; returns a signed summary with schema `valid8.trust-check.v1`).
+- No new required dependency was added. Existing signed formats, result codes and digests are unchanged.
+
+## 0.11.2: conformance pin b9becd1 and Sepolia receipt labels
 
 Version 0.11.2 keeps Python parity with the TypeScript 0.11.2 changes.
 
-- **Conformance pin.** Mode 1 receipt-first follows `babyblueviper1/invinoveritas` commit `4d8bbe2f0a7a1b319590357c3cd38b5aba8d1118` at 139/139 cases (`vectors.json` 119, `buyer_list.json` 16, `policy_fetch.json` 4). The two added cases cover the optional `standing.checks` list. No verifier code changed.
+- **Conformance pin.** Mode 1 receipt-first follows `babyblueviper1/invinoveritas` commit `b9becd1302668d1290c3d54a477c37770fbd71a8` at 142/142 cases (`vectors.json` 122, `buyer_list.json` 16, `policy_fetch.json` 4). The two added cases cover the optional `standing.checks` list. No verifier code changed.
 - **Sepolia receipt labels.** `list_clearance_receipts_by_wallet` returns unsigned `networkLabel` (`Base` or `Base Sepolia`) and `testnet` on each item. Missing labels are derived from the signed `receipt.payment.network`; a disagreeing server label keeps the derived value and sets `networkLabelMismatch: True`. The `network` option is sent as a query parameter and items are also filtered on the signed `receipt.payment.network`. The signed receipt schema is unchanged.
 - No new required dependency was added. Existing signed formats, result codes and digests are unchanged.
 
@@ -29,7 +43,7 @@ Version 0.11.0 keeps Python parity with the TypeScript 0.11.0 helpers.
 - **Longer-lived receipts and Sepolia.** `issue_clearance_receipt` accepts `ttlSeconds` in `[30, 300, 3600, 86400, 604800]` (default 30). Base Sepolia `eip155:84532` is accepted as testnet; mainnet stays `eip155:8453`. `check_clearing_compatibility` reports clearing-scheme binding and the nonce-first fallback. `expiry` means the window to pay has closed, not that the signature or check result became invalid.
 - **Timing and anchors.** Optional `issuanceId` and `issuedAtMs` are checked. `issuanceId` shows distinct issuances; `issuedAtMs` is the issuer's signed clock claim; an anchor proof shows the receipt existed no later than the anchor block time. None proves seller ownership or settlement. Anchor helpers: `compute_receipt_anchor_leaf`, `compute_receipt_anchor_root`, `build_receipt_anchor_proof`, `verify_receipt_anchor_proof`, `verify_receipt_anchor_for_receipt`.
 - **Focus helpers.** `evaluate_call_plan`, `check_call_plan_remote`, `precheck_contract`, tokenized stock and launchpad B20 field helpers, optional `commercePaymentId` binding on delivery evidence and clearance, and Live Record view filters (`list_tokenized_stocks`, `get_vault_deposit_flows`, `request_prediction_permit`, permit `category: "predictions"`).
-- **Names and versions.** Agentic Market is the current name for the surface formerly called Bazaar; the protocol field `extensions.bazaar` is unchanged. Version 0.11.0 adds no required dependency and changes no existing signed format, result code, digest, export name or fixture. Tests still cover the 139-case receipt-first suite.
+- **Names and versions.** Agentic Market is the current name for the surface formerly called Bazaar; the protocol field `extensions.bazaar` is unchanged. Version 0.11.0 adds no required dependency and changes no existing signed format, result code, digest, export name or fixture. Tests still cover the 142-case receipt-first suite.
 
 ## 0.10.0: Live Record and Hire
 
@@ -52,9 +66,9 @@ from valid8tion_x402 import (
 )
 ```
 
-## 0.9.2: conformance at 139/139 and pre-signing window helper
+## 0.9.2: conformance at 142/142 and pre-signing window helper
 
-Version 0.9.2 follows the Mode 1 receipt-first suite at commit `4d8bbe2f0a7a1b319590357c3cd38b5aba8d1118` with 139/139 cases (`vectors.json` `43658c10…` 119, `buyer_list.json` `198a84c5…` 16, `policy_fetch.json` `48b65caf…` 4).
+Version 0.9.2 follows the Mode 1 receipt-first suite at commit `b9becd1302668d1290c3d54a477c37770fbd71a8` with 142/142 cases (`vectors.json` `16bf776a…` 122, `buyer_list.json` `198a84c5…` 16, `policy_fetch.json` `48b65caf…` 4).
 
 - `check_authorization_window_before_signing({ "now", "expectedSettlementLatency", "validBefore" })` returns whether `now + expectedSettlementLatency < validBefore`. The latency defaults to one Base block time (2 seconds; `BASE_BLOCK_TIME_SECONDS` and `DEFAULT_EXPECTED_SETTLEMENT_LATENCY_SECONDS`). A latency below the minimum is raised to the minimum. Missing, malformed, negative, fractional or non-finite inputs return `False`. This is a client rule and adds no result code.
 - A present, non-null, non-array `acceptedKeys` value returns `ISSUER_NOT_ALLOWED` and does not raise. After settlement, `settledAt` of positive or negative infinity returns `OUTSIDE_RECEIPT_WINDOW`. Before settlement, `now` of positive infinity returns `OUTSIDE_RECEIPT_WINDOW`; `now` of negative infinity does not fail the upper bound. `NaN` stays `MISSING_FIELD`.

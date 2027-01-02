@@ -27,14 +27,14 @@ function loadCases(file: string): VectorCase[] {
   return (JSON.parse(raw) as { cases: VectorCase[] }).cases;
 }
 
-describe("x402 receipt-first v2 conformance (suite 4d8bbe2, 119 + 16 + 4 Mode 1)", () => {
+describe("x402 receipt-first v2 conformance (suite b9becd1, 122 + 16 + 4 Mode 1)", () => {
   const vectors = loadCases("vectors.json");
   const buyerList = loadCases("buyer_list.json");
   const policyFetch = loadCases("policy_fetch.json");
 
-  it("pins the vendored fixtures to suite commit 4d8bbe2f0a7a1b319590357c3cd38b5aba8d1118", () => {
+  it("pins the vendored fixtures to suite commit b9becd1302668d1290c3d54a477c37770fbd71a8", () => {
     const expected: Record<string, string> = {
-      "vectors.json": "43658c10c051fcabc616ac3c23296003ebcba00d971416678dfd8330bf8594a3",
+      "vectors.json": "16bf776a103c609178c92b698939ba267599ac1fb99ff1bb85f29698c53ef7a7",
       "buyer_list.json": "198a84c57a786e755837ee365e8b31e58e6b5ea294cd0dc1063e01ecedb40c79",
       "policy_fetch.json": "48b65caf5572137b7f1fe7314616bc157775c69269659217cc9c2205c8d2bc45",
     };
@@ -44,7 +44,7 @@ describe("x402 receipt-first v2 conformance (suite 4d8bbe2, 119 + 16 + 4 Mode 1)
     }
   });
 
-  it("vectors.json: 119 / 119 PASS", () => {
+  it("vectors.json: 122 / 122 PASS", () => {
     let passed = 0;
     const failures: string[] = [];
     for (const testCase of vectors) {
@@ -60,8 +60,8 @@ describe("x402 receipt-first v2 conformance (suite 4d8bbe2, 119 + 16 + 4 Mode 1)
     }
     console.log(`vectors.json: ${passed} / ${vectors.length} PASS`);
     expect(failures).toEqual([]);
-    expect(passed).toBe(119);
-    expect(vectors).toHaveLength(119);
+    expect(passed).toBe(122);
+    expect(vectors).toHaveLength(122);
   });
 
   it("buyer_list.json: 16 / 16 PASS", () => {
@@ -106,7 +106,15 @@ describe("x402 receipt-first v2 conformance (suite 4d8bbe2, 119 + 16 + 4 Mode 1)
     expect(failures).toEqual([]);
     expect(passed).toBe(4);
     expect(policyFetch).toHaveLength(4);
-    expect(vectors.length + buyerList.length + policyFetch.length).toBe(139);
+    expect(vectors.length + buyerList.length + policyFetch.length).toBe(142);
+  });
+
+  it("returns BOUND for the three new textual and type cases", () => {
+    for (const name of ["payer_is_not_an_address", "sides_are_numbers", "standing_checks_is_a_string"]) {
+      const testCase = vectors.find((item) => item.name === name);
+      expect(testCase, name).toBeDefined();
+      expect(verifyReceiptFirstV2(testCase!).result, name).toBe("BOUND");
+    }
   });
 
   it("returns AUTHORIZATION_OUTLIVES_RECEIPT for missing, null, or empty authorization.validBefore", () => {

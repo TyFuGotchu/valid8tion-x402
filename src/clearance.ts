@@ -1,6 +1,6 @@
 import { createHash, createPublicKey, verify as cryptoVerify, type KeyObject } from "node:crypto";
 import { domainToASCII } from "node:url";
-import { VALID8_API_TIMEOUT_MS, safeFetch } from "./safe-fetch.js";
+import { SafeUrlError, VALID8_API_TIMEOUT_MS, safeFetch } from "./safe-fetch.js";
 
 /** Offline Ed25519 verification for Valid8 Pre-Settlement Clearance Receipts. */
 
@@ -80,6 +80,21 @@ export function clearanceBindingMetadata(
   };
 }
 
+/** Unsigned settlement link on a clearance verify response. Not part of the signed receipt. */
+export interface ClearanceSettlementLink {
+  status: "settled" | "unsettled";
+  txHash: string | null;
+  blockNumber: number | null;
+  settledAt: string | null;
+  method: "eip3009_nonce";
+}
+
+/** Unsigned settlement fields that may appear on a clearance verify response. */
+export interface ClearanceVerifySettlement {
+  settlementLink?: ClearanceSettlementLink;
+  settlementNote?: string;
+}
+
 export interface ClearanceReceipt {
   receiptId: string;
   issuedAt: string;
@@ -113,6 +128,10 @@ export interface ClearanceReceipt {
   };
   evidence: Record<string, unknown>;
   settlement: Record<string, unknown>;
+  /** Optional unsigned settlement link from a clearance verify response. */
+  settlementLink?: ClearanceSettlementLink;
+  /** Optional unsigned settlement note from a clearance verify response. */
+  settlementNote?: string;
   legalDisclaimer: string;
   signature: {
     algorithm: "Ed25519";
@@ -235,7 +254,12 @@ export function verifyClearanceReceipt(
       return { valid: false, reason: "receipt_hash_mismatch", keyId: signature.keyId ?? null };
     }
   }
-  const { signature: _signature, ...unsigned } = receipt;
+  const {
+    signature: _signature,
+    settlementLink: _settlementLink,
+    settlementNote: _settlementNote,
+    ...unsigned
+  } = receipt;
   const payload = Buffer.from(canonicalJson(unsigned), "utf8");
   let bytes: Buffer;
   try {
@@ -258,7 +282,13 @@ export function verifyClearanceReceipt(
 /** Verify expiry and exact payment binding locally without calling the server. */
 /** Recompute the deterministic SHA-256 receiptHash over the unsigned receipt without receiptHash. */
 export function computeClearanceReceiptHash(receipt: ClearanceReceipt): string {
-  const { signature: _signature, receiptHash: _receiptHash, ...unsigned } = receipt;
+  const {
+    signature: _signature,
+    receiptHash: _receiptHash,
+    settlementLink: _settlementLink,
+    settlementNote: _settlementNote,
+    ...unsigned
+  } = receipt;
   return `0x${createHash("sha256").update(canonicalJson(unsigned)).digest("hex")}`;
 }
 
@@ -390,6 +420,8 @@ export interface ClearanceIssueResult {
   receipt?: ClearanceReceipt;
   body?: unknown;
   error?: string;
+  /** Underlying error message when the request did not complete. */
+  detail?: string;
 }
 
 /** Request a clearance receipt from the site. ttlSeconds is limited to the site's allowed values. */
@@ -458,8 +490,25 @@ export async function issueClearanceReceipt(
       return { ok: false, status: response.status, body, error: "receipt_missing" };
     }
     return { ok: true, status: response.status, receipt, body };
-  } catch {
-    return { ok: false, status: 0, error: "issuance_unreachable" };
+  } catch (caught) {
+    const detail = caught instanceof Error ? caught.message : String(caught);
+    if (caught instanceof SafeUrlError) {
+      return { ok: false, status: 0, error: caught.code, detail };
+    }
+    const name = caught instanceof Error ? caught.name : "";
+    const code = (caught as { code?: unknown } | null)?.code;
+    if (
+      name === "AbortError" ||
+      name === "TimeoutError" ||
+      code === "ABORT_ERR" ||
+      code === "ETIMEDOUT" ||
+      code === "UND_ERR_CONNECT_TIMEOUT" ||
+      code === "UND_ERR_HEADERS_TIMEOUT" ||
+      code === "UND_ERR_BODY_TIMEOUT"
+    ) {
+      return { ok: false, status: 0, error: "issuance_timeout", detail };
+    }
+    return { ok: false, status: 0, error: "issuance_unreachable", detail };
   }
 }
 

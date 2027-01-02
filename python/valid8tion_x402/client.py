@@ -21,6 +21,7 @@ from .safe_url import (
     SafeUrlError,
     assert_public_https_origin,
     assert_resolved_public,
+    is_first_party_host,
     bounded_timeout,
     reject_oversized,
 )
@@ -428,7 +429,8 @@ class _BaseValid8Client:
         if not self._resolve_dns:
             return
         host = urlparse(self.base_url).hostname or ""
-        assert_resolved_public(host)
+        if not is_first_party_host(host):
+            assert_resolved_public(host)
         self._resolve_dns = False
 
 
